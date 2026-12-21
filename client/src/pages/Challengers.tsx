@@ -2,7 +2,7 @@ import { Portrait } from '../components/art';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
 import { STAGE_NAMES } from '../domain/constants';
-import { challengerPower, defenseAtStage, formatDuration, winChance } from '../domain/formulas';
+import { challengerPower, defenseAtStage, formatDuration, typeAdvantage, winChance } from '../domain/formulas';
 import type { ChallengerStatus } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -10,6 +10,7 @@ const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: str
   avanzando: { label: 'Avanzando', color: '#4ade80', icon: '🚶' },
   combatiendo: { label: 'Combatiendo', color: '#fb923c', icon: '⚔️' },
   recuperando: { label: 'Recuperándose', color: '#60a5fa', icon: '💤' },
+  adaptando: { label: 'Adaptando equipo', color: '#c084fc', icon: '🧠' },
 };
 
 export function Challengers() {
@@ -33,7 +34,8 @@ export function Challengers() {
       <div className="grid gap-4 lg:grid-cols-2">
         {s.challengers.map((c) => {
           const st = STATUS[c.status];
-          const def = defenseAtStage(s, c.stage);
+          const adv = typeAdvantage(s, c);
+          const def = Math.round(defenseAtStage(s, Math.min(c.stage, 12)) * adv);
           const atk = challengerPower(c);
           const chance = winChance(atk, def);
           return (
@@ -66,7 +68,7 @@ export function Challengers() {
               </div>
               <div className="mt-3">
                 <ProgressBar value={chance} max={1} color={chance > 0.5 ? '#f87171' : '#4ade80'} height={6}
-                  label={<><span>Ataque {atk} vs Defensa {def}</span><span>Prob. de superar: {Math.round(chance * 100)}%</span></>} />
+                  label={<><span>Ataque {atk} vs Defensa {def} <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>(tipos x{adv.toFixed(1)})</b></span><span>Prob. de superar: {Math.round(chance * 100)}%</span></>} />
               </div>
             </div>
           );

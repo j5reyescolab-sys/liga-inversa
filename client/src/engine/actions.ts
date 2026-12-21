@@ -1,6 +1,7 @@
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
-import { MAX_LEADER_LEVEL, TEAM_SIZE, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import { MAX_MOVES, MAX_TEAM_SIZE, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import { MAX_LEADER_LEVEL } from '../domain/constants';
 import {
   TRAIN_CREATURE_COST,
   canAfford,
@@ -8,14 +9,18 @@ import {
   fortAtMax,
   gymAtMax,
   gymFortifyCost,
+  gymTypeChangeCost,
   gymUpgradeCost,
+  learnMoveCost,
+  teamExpandCost,
+  teamSizeOf,
   leaderAtMax,
   leaderStatCost,
   leaderUpgradeCost,
   leaderXpToNext,
   statAtMax,
 } from '../domain/formulas';
-import type { Cost, Creature, GameState, Leader, LeaderStatKey } from '../domain/types';
+import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey } from '../domain/types';
 import { pushLog } from './log';
 
 const pay = (s: GameState, cost: Cost) => {
@@ -26,7 +31,7 @@ const pay = (s: GameState, cost: Cost) => {
 export function assignCreature(s: GameState, creatureId: string, leaderId: string): boolean {
   const cr = s.creatures.find((c) => c.id === creatureId);
   const ld = s.leaders.find((l) => l.id === leaderId);
-  if (!cr || !ld || cr.status !== 'available' || ld.creatureIds.length >= TEAM_SIZE) return false;
+  if (!cr || !ld || cr.status !== 'available' || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
   ld.creatureIds.push(cr.id);
   cr.status = 'assigned';
   cr.leaderId = ld.id;
@@ -139,4 +144,50 @@ export function tickTraining(s: GameState): void {
       pushLog(s, 'mejora', `${cr.name} termina de entrenar${up ? ` y sube al nivel ${cr.level}` : ''}.`);
     }
   }
+}
+
+/** Estrategia: reconvertir un gimnasio a otro tipo (el líder se especializa en él). */
+export function changeGymType(s: GameState, gymId: string, newType: CreatureType): boolean {
+  const g = s.gyms.find((x) => x.id === gymId);
+  if (!g || g.type === newType) return false;
+  const cost = gymTypeChangeCost(g);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  const old = g.type;
+  g.type = newType;
+  const ld = s.leaders.find((l) => l.id === g.leaderId);
+  if (ld) ld.specialty = newType;
+  pushLog(s, 'mejora', `${g.name} cambia de tipo ${old} a ${newType}. Los aspirantes tendrán que readaptarse.`);
+  return true;
+}
+
+/** Estrategia: un hueco más en el equipo defensivo ("una criatura extra"). */
+export function expandGymTeam(s: GameState, gymId: string): boolean {
+  const g = s.gyms.find((x) => x.id === gymId);
+  if (!g || g.teamSize >= MAX_TEAM_SIZE) return false;
+  const cost = teamExpandCost(g);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  g.teamSize += 1;
+  pushLog(s, 'mejora', `${g.name} amplía su equipo defensivo a ${g.teamSize} criaturas.`);
+  return true;
+}
+
+/** Estrategia: enseñar un ataque de otro tipo (cubre debilidades y sorprende al aspirante). */
+export function learnMove(s: GameState, creatureId: string, moveType: CreatureType): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.moves.includes(moveType) || c.moves.length >= MAX_MOVES) return false;
+  const cost = learnMoveCost(c);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  c.moves.push(moveType);
+  pushLog(s, 'mejora', `${c.name} aprende un ataque de tipo ${moveType}.`);
+  return true;
+}
+
+export function forgetMove(s: GameState, creatureId: string, moveType: CreatureType): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.moves[0] === moveType || !c.moves.includes(moveType)) return false;
+  c.moves = c.moves.filter((m) => m !== moveType);
+  return true;
 }

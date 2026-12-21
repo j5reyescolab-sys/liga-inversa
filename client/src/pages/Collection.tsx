@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { CreatureArt } from '../components/art';
 import { CreatureCard, StatGrid, StatusPill } from '../components/creature';
-import { ActionButton, Drawer, LevelChip, ProgressBar, RarityBadge, SectionTitle, TypeBadge } from '../components/ui';
-import { CREATURE_TYPES, TEAM_SIZE, TYPE_META } from '../domain/constants';
-import { TRAIN_CREATURE_COST, creatureXpToNext } from '../domain/formulas';
+import { ActionButton, CostLabel, Drawer, LevelChip, ProgressBar, RarityBadge, SectionTitle, TypeBadge } from '../components/ui';
+import { CREATURE_TYPES, MAX_MOVES, TYPE_META } from '../domain/constants';
+import { TRAIN_CREATURE_COST, creatureXpToNext, learnMoveCost, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -58,6 +58,30 @@ export function Collection() {
             <ProgressBar value={sel.xp} max={creatureXpToNext(sel.level)} color={TYPE_META[sel.type].color} label={<><span>Experiencia</span><span>{sel.xp}/{creatureXpToNext(sel.level)}</span></>} />
             <StatGrid c={sel} />
 
+            <div className="card space-y-2 p-3">
+              <div className="font-display text-sm font-extrabold text-white">⚔️ Ataques ({sel.moves.length}/{MAX_MOVES})</div>
+              <div className="flex flex-wrap gap-1.5">
+                {sel.moves.map((m, i) => (
+                  <span key={m} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold" style={{ background: `${TYPE_META[m].color}22`, color: TYPE_META[m].color, border: `1px solid ${TYPE_META[m].color}55` }}>
+                    {TYPE_META[m].icon} {TYPE_META[m].label}{i === 0 && <span className="text-[10px] opacity-60"> · innato</span>}
+                    {i > 0 && <button title="Olvidar" onClick={() => dispatch({ type: 'forgetMove', creatureId: sel.id, moveType: m })} className="ml-1 opacity-70 hover:opacity-100">✕</button>}
+                  </span>
+                ))}
+              </div>
+              {sel.moves.length < MAX_MOVES && (
+                <>
+                  <div className="text-[11px] text-slate-400">Enseñar un ataque de otro tipo · <CostLabel cost={learnMoveCost(sel)} resources={s.resources} /></div>
+                  <div className="flex flex-wrap gap-1">
+                    {CREATURE_TYPES.filter((t) => !sel.moves.includes(t)).map((t) => (
+                      <button key={t} title={TYPE_META[t].label} disabled={(learnMoveCost(sel).esencia ?? 0) > s.resources.esencia} onClick={() => dispatch({ type: 'learnMove', creatureId: sel.id, moveType: t })} className="rounded-md bg-white/5 px-1.5 py-1 text-xs hover:bg-white/15 disabled:opacity-40">
+                        {TYPE_META[t].icon}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
             {sel.status === 'available' && (
               <>
                 <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
@@ -65,7 +89,8 @@ export function Collection() {
                   <div className="mb-2 text-sm font-bold text-white">Asignar a un líder</div>
                   <div className="space-y-1.5">
                     {s.leaders.map((l) => {
-                      const full = l.creatureIds.length >= TEAM_SIZE;
+                      const size = teamSizeOf(s, l);
+                      const full = l.creatureIds.length >= size;
                       const match = l.specialty === sel.type;
                       return (
                         <button
@@ -75,7 +100,7 @@ export function Collection() {
                           className="flex w-full items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left text-sm enabled:hover:bg-white/10 disabled:opacity-40"
                         >
                           <span className="text-white">{TYPE_META[l.specialty].icon} {l.name}</span>
-                          <span className="text-xs text-slate-400">{match && <b className="mr-2 text-emerald-400">+20% afín</b>}{l.creatureIds.length}/{TEAM_SIZE}</span>
+                          <span className="text-xs text-slate-400">{match && <b className="mr-2 text-emerald-400">+20% afín</b>}{l.creatureIds.length}/{size}</span>
                         </button>
                       );
                     })}

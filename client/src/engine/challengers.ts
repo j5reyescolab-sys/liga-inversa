@@ -1,5 +1,7 @@
 import { CREATURE_TYPES } from '../domain/constants';
-import type { Challenger, ChallengerCreature, GameState } from '../domain/types';
+import { rankCounters } from '../domain/typechart';
+import type { Defender } from '../domain/typechart';
+import type { Challenger, ChallengerCreature, CreatureType, GameState } from '../domain/types';
 
 const FIRST = ['Ilan', 'Marlo', 'Brisa', 'Taro', 'Yara', 'Quirón', 'Nadia', 'Leto', 'Samira', 'Orso', 'Elia', 'Kiro', 'Dalia', 'Bruno', 'Vera', 'Axel'];
 const EPITHET = ['el Errante', 'la Tenaz', 'sin Medallas', 'del Páramo', 'la Veloz', 'el Imparable', 'de Cuatro Vientos', 'la Intrépida', 'el Novato', 'del Puerto'];
@@ -33,5 +35,20 @@ export function createChallenger(state: GameState, rng: () => number, difficulty
     ticksActive: 0,
     attempts: 0,
     defeats: 0,
+    scoutSig: '',
   };
 }
+
+/**
+ * Elige 3 tipos para contrarrestar a una defensa. Cuanto mayor la dificultad del aspirante,
+ * más fino elige (los novatos se equivocan escogiendo entre más candidatos).
+ */
+export function pickCounterTypes(defs: Defender[], difficulty: number, rng: () => number): CreatureType[] {
+  const ranked = rankCounters(CREATURE_TYPES, defs);
+  const pool = ranked.slice(0, Math.max(3, 9 - difficulty));
+  const out: CreatureType[] = [];
+  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * Math.min(pool.length, 4 + (10 - difficulty) / 2)), 1)[0]);
+  return out;
+}
+
+export const beastName = (rng: () => number): string => pick(BEASTS, rng);

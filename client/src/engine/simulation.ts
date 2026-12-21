@@ -1,16 +1,19 @@
 // Simulación idle + aspirantes NPC. Preparada para sustituirse por un motor de combate real:
 // solo `resolveBattle` decide quién gana un encuentro.
-import { MAX_CHALLENGERS, STAGE_COUNT, STAGE_NAMES } from '../domain/constants';
+import { ADAPT_TICKS, MAX_CHALLENGERS, STAGE_COUNT, STAGE_NAMES } from '../domain/constants';
 import {
   challengerPower,
   defenseAtStage,
+  defendersAtStage,
+  defenseSignature,
+  typeAdvantage,
   gymIncomePerTick,
   leagueLevel,
   winChance,
 } from '../domain/formulas';
 import type { Challenger, GameState } from '../domain/types';
 import { addCreatureXp, addLeaderXp, tickTraining } from './actions';
-import { createChallenger } from './challengers';
+import { beastName, createChallenger, pickCounterTypes } from './challengers';
 import { pushLog } from './log';
 
 const BATTLE_TICKS = 3;
@@ -61,7 +64,34 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     if (ch.statusTicks <= 0) ch.status = 'avanzando';
     return 'ok';
   }
+  if (ch.status === 'adaptando') {
+    ch.statusTicks -= 1;
+    if (ch.statusTicks <= 0) {
+      const defs = defendersAtStage(s, ch.stage);
+      const types = pickCounterTypes(defs, ch.difficulty, rng);
+      ch.team.forEach((m, i) => {
+        if (types[i]) {
+          m.type = types[i];
+          m.name = beastName(rng);
+        }
+      });
+      ch.status = 'avanzando';
+      pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${types.join(', ')}) para ${STAGE_NAMES[ch.stage]}.`);
+    }
+    return 'ok';
+  }
   if (ch.status === 'avanzando') {
+    // Estudia la defensa: si cambió (o es nueva) y le va mal de tipos, tiene que adaptarse.
+    const sig = `${ch.stage}#${defenseSignature(defendersAtStage(s, ch.stage))}`;
+    if (ch.scoutSig !== sig) {
+      ch.scoutSig = sig;
+      if (typeAdvantage(s, ch) > 1.15) {
+        ch.status = 'adaptando';
+        ch.statusTicks = ADAPT_TICKS;
+        pushLog(s, 'avance', `${ch.name} estudia ${STAGE_NAMES[ch.stage]} y se pone a entrenar otro equipo.`);
+        return 'ok';
+      }
+    }
     ch.status = 'combatiendo';
     ch.statusTicks = BATTLE_TICKS;
     ch.attempts += 1;
@@ -72,7 +102,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   if (ch.statusTicks > 0) return 'ok';
 
   const attack = challengerPower(ch);
-  const defense = defenseAtStage(s, ch.stage);
+  const defense = defenseAtStage(s, ch.stage) * typeAdvantage(s, ch);
   const stageName = STAGE_NAMES[ch.stage];
   if (resolveBattle(attack, defense, rng)) {
     const gym = ch.stage < 8 ? s.gyms.find((g) => g.number === ch.stage + 1) : undefined;

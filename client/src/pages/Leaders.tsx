@@ -3,7 +3,7 @@ import { Portrait, CreatureArt } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { ActionButton, Drawer, LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
 import { LEADER_STAT_META, MAX_LEADER_LEVEL, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
-import { leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
+import { teamSizeOf, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
 import type { LeaderStatKey } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -75,7 +75,7 @@ export function Leaders() {
               {available.map((c) => (
                 <button
                   key={c.id}
-                  onClick={() => { dispatch({ type: 'assign', creatureId: c.id, leaderId: pickLeader.id }); if (pickLeader.creatureIds.length + 1 >= 3) setPickFor(null); }}
+                  onClick={() => { dispatch({ type: 'assign', creatureId: c.id, leaderId: pickLeader.id }); if (pickLeader.creatureIds.length + 1 >= teamSizeOf(s, pickLeader)) setPickFor(null); }}
                   className="card card-hover flex w-full items-center gap-3 p-2 text-left"
                   style={{ ['--accent' as string]: TYPE_META[c.type].color }}
                 >

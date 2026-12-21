@@ -6,37 +6,44 @@ export const MAX_GYM_LEVEL = 10;
 export const MAX_FORTIFICATION = 5;
 export const MAX_LEADER_LEVEL = 50;
 export const MAX_LEADER_STAT = 99;
-export const TEAM_SIZE = 3;
+export const TEAM_SIZE = 3; // huecos base de un gimnasio
+export const MAX_TEAM_SIZE = 6;
+export const MAX_MOVES = 3; // 1 innato + 2 enseñados
+export const ADAPT_TICKS = 10; // lo que tarda un aspirante en rehacer su equipo
 export const MAX_CHALLENGERS = 5;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v1';
-export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'liga-inversa:save:v2';
+export const SAVE_VERSION = 2;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;
 
 export const CREATURE_TYPES: CreatureType[] = [
-  'planta',
-  'fuego',
-  'agua',
-  'electrico',
-  'roca',
-  'sombra',
-  'hielo',
-  'aire',
+  'normal', 'fuego', 'agua', 'planta', 'electrico', 'hielo', 'lucha', 'veneno', 'tierra',
+  'volador', 'psiquico', 'bicho', 'roca', 'fantasma', 'dragon', 'siniestro', 'acero', 'hada',
 ];
 
 export const TYPE_META: Record<CreatureType, { label: string; icon: string; color: string }> = {
-  planta: { label: 'Flora', icon: '🍃', color: '#4ade80' },
-  fuego: { label: 'Ígneo', icon: '🔥', color: '#fb7a3c' },
-  agua: { label: 'Marino', icon: '🌊', color: '#38bdf8' },
-  electrico: { label: 'Voltaico', icon: '⚡', color: '#facc15' },
-  roca: { label: 'Pétreo', icon: '⛰️', color: '#c8a27a' },
-  sombra: { label: 'Umbrío', icon: '🌑', color: '#a78bfa' },
-  hielo: { label: 'Gélido', icon: '❄️', color: '#7dd3fc' },
-  aire: { label: 'Céfiro', icon: '🌪️', color: '#5eead4' },
+  normal: { label: 'Normal', icon: '⚪', color: '#b8b8a8' },
+  fuego: { label: 'Fuego', icon: '🔥', color: '#fb7a3c' },
+  agua: { label: 'Agua', icon: '💧', color: '#38bdf8' },
+  planta: { label: 'Planta', icon: '🍃', color: '#4ade80' },
+  electrico: { label: 'Eléctrico', icon: '⚡', color: '#facc15' },
+  hielo: { label: 'Hielo', icon: '❄️', color: '#7dd3fc' },
+  lucha: { label: 'Lucha', icon: '🥊', color: '#e0553d' },
+  veneno: { label: 'Veneno', icon: '☠️', color: '#c264d8' },
+  tierra: { label: 'Tierra', icon: '🌋', color: '#d9a85b' },
+  volador: { label: 'Volador', icon: '🪽', color: '#a3b4f5' },
+  psiquico: { label: 'Psíquico', icon: '🔮', color: '#f472b6' },
+  bicho: { label: 'Bicho', icon: '🐛', color: '#a3c93a' },
+  roca: { label: 'Roca', icon: '⛰️', color: '#b8a06a' },
+  fantasma: { label: 'Fantasma', icon: '👻', color: '#8b7bd8' },
+  dragon: { label: 'Dragón', icon: '🐉', color: '#6f5bf0' },
+  siniestro: { label: 'Siniestro', icon: '🌑', color: '#8a6f63' },
+  acero: { label: 'Acero', icon: '⚙️', color: '#9fb4c4' },
+  hada: { label: 'Hada', icon: '✨', color: '#f9a8d4' },
 };
 
 export const RARITY_META: Record<Rarity, { label: string; color: string; stars: number }> = {

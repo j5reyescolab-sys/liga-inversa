@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
-import { ActionButton, Drawer, LevelChip, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
-import { MAX_FORTIFICATION, MAX_GYM_LEVEL, TYPE_META } from '../domain/constants';
+import { ActionButton, CostLabel, Drawer, LevelChip, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
+import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_GYM_LEVEL, MAX_TEAM_SIZE, TYPE_META } from '../domain/constants';
 import {
   GYM_STATUS_META,
   fortAtMax,
@@ -13,6 +13,9 @@ import {
   gymIncomePerTick,
   gymMultiplier,
   gymStatus,
+  gymTypeChangeCost,
+  teamExpandCost,
+  typeAdvantage,
   gymUpgradeCost,
   leaderDefense,
 } from '../domain/formulas';
@@ -92,7 +95,39 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                 <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
               </div>
               <ProgressBar value={sel.level} max={MAX_GYM_LEVEL} color={color} label={`Nivel ${sel.level}/${MAX_GYM_LEVEL}`} />
-              <div className="rounded-lg border border-dashed border-white/15 p-3 text-xs text-slate-500">🔒 Especialización: próximamente (fase de gimnasios avanzados).</div>
+              <div className="card space-y-3 p-3">
+                <div>
+                  <div className="font-display text-sm font-extrabold text-white">🧠 Estrategia de este gimnasio</div>
+                  <p className="text-[11px] text-slate-500">Cambia lo que el aspirante espera. Si su equipo ya no encaja, tendrá que parar a reorganizarlo.</p>
+                </div>
+                <ActionButton label={`Ampliar equipo (${sel.teamSize}/${MAX_TEAM_SIZE} huecos)`} cost={teamExpandCost(sel)} resources={s.resources} maxed={sel.teamSize >= MAX_TEAM_SIZE} onClick={() => dispatch({ type: 'expandGymTeam', gymId: sel.id })} />
+                <div>
+                  <div className="mb-1 text-xs font-bold text-slate-300">Reconvertir a otro tipo</div>
+                  <div className="flex flex-wrap gap-1">
+                    {CREATURE_TYPES.filter((t) => t !== sel.type).map((t) => (
+                      <button key={t} title={TYPE_META[t].label} onClick={() => dispatch({ type: 'changeGymType', gymId: sel.id, newType: t })} className="rounded-lg px-2 py-1 text-[11px] font-bold hover:brightness-125" style={{ background: `${TYPE_META[t].color}22`, color: TYPE_META[t].color, border: `1px solid ${TYPE_META[t].color}55` }}>
+                        {TYPE_META[t].icon} {TYPE_META[t].label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-400">Coste de cambiar: <CostLabel cost={gymTypeChangeCost(sel)} resources={s.resources} /></div>
+                </div>
+                <div>
+                  <div className="mb-1 text-xs font-bold text-slate-300">Aspirantes frente a este gimnasio</div>
+                  {s.challengers.map((c) => {
+                    const here = { ...c, stage: sel.number - 1 };
+                    const adv = typeAdvantage(s, here);
+                    return (
+                      <div key={c.id} className="flex items-center justify-between py-0.5 text-xs">
+                        <span className="text-slate-300">{c.name}</span>
+                        <span className="flex gap-1">{c.team.map((m, i) => <span key={i} title={TYPE_META[m.type].label}>{TYPE_META[m.type].icon}</span>)}</span>
+                        <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
+                      </div>
+                    );
+                  })}
+                  <p className="mt-1 text-[10px] text-slate-600">Verde: los tipos te favorecen. Rojo: el aspirante te ataca con ventaja.</p>
+                </div>
+              </div>
             </div>
           );
         })()}

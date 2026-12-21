@@ -6,6 +6,8 @@ import {
   TEAM_SIZE,
   TICK_MS,
 } from './constants';
+import { matchupFactor } from './typechart';
+import type { Defender } from './typechart';
 import type {
   Challenger,
   Cost,
@@ -63,6 +65,36 @@ export const defenseAtStage = (s: GameState, stage: number): number => {
   return elitePower(s.champion.level);
 };
 
+// ---- Tipos y estrategia ------------------------------------------------------
+
+/** Huecos del equipo defensivo de un líder (los define su gimnasio). */
+export const teamSizeOf = (s: GameState, l: Leader): number =>
+  s.gyms.find((g) => g.id === l.gymId)?.teamSize ?? TEAM_SIZE;
+
+/** Quién defiende en una etapa: tipo del gimnasio/miembro + criaturas con sus ataques. */
+export function defendersAtStage(s: GameState, stage: number): Defender[] {
+  if (stage < 8) {
+    const gym = s.gyms.find((g) => g.number === stage + 1);
+    if (!gym) return [];
+    const leader = s.leaders.find((l) => l.id === gym.leaderId);
+    const out: Defender[] = [{ type: gym.type, moves: [gym.type] }];
+    if (leader) for (const c of leaderCreatures(s, leader)) out.push({ type: c.type, moves: c.moves });
+    return out;
+  }
+  const own = stage < 12 ? s.elite[stage - 8] : undefined;
+  const members = own ? [{ type: own.type }, ...own.team] : s.champion.team;
+  return members.map((m) => ({ type: m.type, moves: [m.type] }));
+}
+
+export const defenseSignature = (defs: Defender[]): string =>
+  defs.map((d) => `${d.type}:${[...d.moves].sort().join('+')}`).sort().join('|');
+
+/** Multiplicador (>1 = a favor de la Liga) que aplica el emparejamiento de tipos. */
+export const typeAdvantage = (s: GameState, ch: Challenger): number => {
+  const f = matchupFactor(ch.team.map((m) => m.type), defendersAtStage(s, Math.min(ch.stage, 12)));
+  return Math.max(0.5, Math.min(2.2, f));
+};
+
 export const winChance = (attack: number, defense: number): number =>
   1 / (1 + Math.exp(-(attack - defense) / Math.max(1, defense * 0.2)));
 
@@ -86,6 +118,9 @@ export const leaderUpgradeCost = (l: Leader): Cost => ({
 export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({
   esencia: 5 + l.stats[stat],
 });
+export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 300 * g.level, esencia: 60 });
+export const teamExpandCost = (g: Gym): Cost => ({ oro: 300 * (g.teamSize - 2), esencia: 25 * (g.teamSize - 2) });
+export const learnMoveCost = (c: Creature): Cost => ({ esencia: 25 + 10 * (c.moves.length - 1) });
 export const TRAIN_CREATURE_COST: Cost = { esencia: 10 };
 
 export const canAfford = (r: Resources, cost: Cost): boolean =>

@@ -1,5 +1,5 @@
-import { TEAM_SIZE, TRAINING_TICKS, TYPE_META } from '../domain/constants';
-import { creaturePower, creatureXpToNext } from '../domain/formulas';
+import { TRAINING_TICKS, TYPE_META } from '../domain/constants';
+import { creaturePower, creatureXpToNext, teamSizeOf } from '../domain/formulas';
 import type { Creature, GameState, Leader } from '../domain/types';
 import { CreatureArt } from './art';
 import { LevelChip, ProgressBar, RarityBadge, TypeBadge } from './ui';
@@ -101,8 +101,8 @@ export function TeamSlots({
   const members = leader.creatureIds.map((id) => s.creatures.find((c) => c.id === id)).filter((c): c is Creature => !!c);
   const size = compact ? 48 : 64;
   return (
-    <div className="flex gap-2">
-      {Array.from({ length: TEAM_SIZE }, (_, i) => {
+    <div className="flex flex-wrap gap-2">
+      {Array.from({ length: teamSizeOf(s, leader) }, (_, i) => {
         const c = members[i];
         if (!c) {
           return (
@@ -110,7 +110,7 @@ export function TeamSlots({
               key={i}
               disabled={!onAdd}
               onClick={onAdd}
-              className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 py-2 text-xs text-slate-500 enabled:hover:border-white/40 enabled:hover:text-slate-200"
+              className="flex min-w-[72px] flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 py-2 text-xs text-slate-500 enabled:hover:border-white/40 enabled:hover:text-slate-200"
               style={{ minHeight: size + 34 }}
             >
               <span className="text-xl">＋</span>
@@ -120,7 +120,7 @@ export function TeamSlots({
         }
         const color = TYPE_META[c.type].color;
         return (
-          <div key={c.id} className="relative flex flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5" style={{ border: `1px solid ${color}44` }}>
+          <div key={c.id} className="relative flex min-w-[72px] flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5" style={{ border: `1px solid ${color}44` }}>
             <CreatureArt id={c.id} type={c.type} size={size} />
             <div className="text-[11px] font-bold text-white">{c.name}</div>
             <div className="text-[10px] text-slate-400">Nv. {c.level}</div>

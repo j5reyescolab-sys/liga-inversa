@@ -2,14 +2,24 @@
 // así se puede guardar en localStorage hoy y en PostgreSQL mañana.
 
 export type CreatureType =
+  | 'normal'
   | 'fuego'
   | 'agua'
   | 'planta'
   | 'electrico'
-  | 'roca'
-  | 'sombra'
   | 'hielo'
-  | 'aire';
+  | 'lucha'
+  | 'veneno'
+  | 'tierra'
+  | 'volador'
+  | 'psiquico'
+  | 'bicho'
+  | 'roca'
+  | 'fantasma'
+  | 'dragon'
+  | 'siniestro'
+  | 'acero'
+  | 'hada';
 
 export type Rarity = 'comun' | 'rara' | 'epica' | 'legendaria';
 
@@ -33,6 +43,8 @@ export interface Creature {
   status: CreatureStatus;
   leaderId: string | null;
   trainingTicksLeft: number;
+  /** Tipos de sus ataques. El primero es innato (su propio tipo); el resto se enseñan. */
+  moves: CreatureType[];
 }
 
 export type LeaderStatKey = 'estrategia' | 'resistencia' | 'carisma';
@@ -62,6 +74,8 @@ export interface Gym {
   leaderId: string;
   /** Preparado para futuras especializaciones. */
   specialization: string | null;
+  /** Huecos del equipo defensivo (3 base, ampliable). */
+  teamSize: number;
   defensesWon: number;
   breaches: number;
 }
@@ -97,7 +111,7 @@ export interface ChallengerCreature {
   power: number;
 }
 
-export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando';
+export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando' | 'adaptando';
 
 export interface Challenger {
   id: string;
@@ -114,6 +128,8 @@ export interface Challenger {
   ticksActive: number;
   attempts: number;
   defeats: number;
+  /** Firma de la defensa que ya estudió; si cambia, vuelve a adaptarse. */
+  scoutSig: string;
 }
 
 export type LogKind = 'defensa' | 'derrota' | 'avance' | 'mejora' | 'liga' | 'sistema';
@@ -162,5 +178,9 @@ export type GameAction =
   | { type: 'upgradeLeader'; leaderId: string }
   | { type: 'trainLeaderStat'; leaderId: string; stat: LeaderStatKey }
   | { type: 'trainCreature'; creatureId: string }
+  | { type: 'changeGymType'; gymId: string; newType: CreatureType }
+  | { type: 'expandGymTeam'; gymId: string }
+  | { type: 'learnMove'; creatureId: string; moveType: CreatureType }
+  | { type: 'forgetMove'; creatureId: string; moveType: CreatureType }
   | { type: 'tick'; count: number }
   | { type: 'reset' };

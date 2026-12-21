@@ -2,6 +2,10 @@ import type { GameAction, GameState } from '../domain/types';
 import { createInitialState } from '../data/seed';
 import {
   assignCreature,
+  changeGymType,
+  expandGymTeam,
+  forgetMove,
+  learnMove,
   fortifyGym,
   trainCreature,
   trainLeaderStat,
@@ -38,6 +42,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'trainCreature':
       ok = trainCreature(s, action.creatureId);
+      break;
+    case 'changeGymType':
+      ok = changeGymType(s, action.gymId, action.newType);
+      break;
+    case 'expandGymTeam':
+      ok = expandGymTeam(s, action.gymId);
+      break;
+    case 'learnMove':
+      ok = learnMove(s, action.creatureId, action.moveType);
+      break;
+    case 'forgetMove':
+      ok = forgetMove(s, action.creatureId, action.moveType);
       break;
     case 'tick':
       runTicks(s, action.count, Math.random);
