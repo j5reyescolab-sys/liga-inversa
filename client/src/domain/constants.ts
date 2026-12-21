@@ -17,8 +17,8 @@ export const CROSS_TICKS = 4;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v11';
-export const SAVE_VERSION = 11;
+export const SAVE_KEY = 'liga-inversa:save:v12';
+export const SAVE_VERSION = 12;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;
@@ -51,9 +51,9 @@ export const TYPE_META: Record<CreatureType, { label: string; icon: string; colo
 
 export const RARITY_META: Record<Rarity, { label: string; color: string; stars: number }> = {
   comun: { label: 'Común', color: '#9ca3af', stars: 1 },
-  rara: { label: 'Rara', color: '#60a5fa', stars: 2 },
-  epica: { label: 'Épica', color: '#c084fc', stars: 3 },
-  legendaria: { label: 'Legendaria', color: '#fbbf24', stars: 4 },
+  rara: { label: 'Poco común', color: '#60a5fa', stars: 2 },
+  epica: { label: 'Raro', color: '#c084fc', stars: 3 },
+  legendaria: { label: 'Legendario', color: '#fbbf24', stars: 4 },
 };
 
 export const LEADER_STAT_META: Record<LeaderStatKey, { label: string; icon: string; hint: string }> = {

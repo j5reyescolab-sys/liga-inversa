@@ -54,7 +54,7 @@ export function SlotPicker({ leader, onFull }: { leader: Leader; onFull: () => v
               const dis = !!teamLock || !!buyLock || !afford;
               return (
                 <button key={e.id} disabled={dis} onClick={() => { dispatch({ type: 'buyAndAssign', catalogId: e.id, leaderId: leader.id }); closeIfFull(); }} className="card card-hover flex w-full items-center gap-3 p-2 text-left disabled:opacity-50" style={{ ['--accent' as string]: TYPE_META[e.type].color }}>
-                  <CreatureArt id={e.id} type={e.type} size={44} />
+                  <CreatureArt id={e.id} type={e.type} name={e.name} size={44} />
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-white">{e.name} <RarityBadge rarity={e.rarity} /></div>
                     <div className="text-xs text-slate-400">❤️{e.stats.hp} ⚔️{e.stats.atk} 🛡️{e.stats.def} 💨{e.stats.spd}</div>

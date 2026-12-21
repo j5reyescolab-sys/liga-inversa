@@ -29,7 +29,7 @@ function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t
           return (
             <div key={e.id} className="card anim-fade p-3 text-center" style={{ ['--accent' as string]: color }}>
               <div className="flex justify-between"><RarityBadge rarity={e.rarity} /><span className="text-[10px] text-slate-500">Nv. 5</span></div>
-              <CreatureArt id={e.id} type={e.type} size={80} className="mx-auto anim-float" />
+              <CreatureArt id={e.id} type={e.type} name={e.name} size={92} className="mx-auto anim-float" />
               <div className="font-display text-sm font-extrabold text-white">{e.name}</div>
               <div className="mt-1"><TypeBadge type={e.type} /></div>
               <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-slate-400">
@@ -46,12 +46,77 @@ function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t
   );
 }
 
+function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t: CreatureType | 'all') => void; pill: (a: boolean) => string }) {
+  const { state: s, dispatch } = useGame();
+  const [openNo, setOpenNo] = useState<number | null>(null);
+  const owned = new Set(s.creatures.map((c) => c.name));
+  const list = CATALOG.filter((e) => type === 'all' || e.type === type);
+  const open = CATALOG.find((e) => e.no === openNo) ?? null;
+  const have = CATALOG.filter((e) => owned.has(e.name)).length;
+  const lock = lockText(s, 'buyCreatures');
+  return (
+    <div>
+      <p className="mb-3 text-sm text-slate-400">Los Kurimons de Joan y Kurixiva: tienes <b className="text-white">{have}</b> de {CATALOG.length}. Los que aún no tienes salen en gris; pulsa uno para ver su familia y comprarlo.</p>
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        <button className={pill(type === 'all')} onClick={() => setType('all')}>Todos</button>
+        {CREATURE_TYPES.map((t) => <button key={t} className={pill(type === t)} onClick={() => setType(t)}>{TYPE_META[t].icon} {TYPE_META[t].label}</button>)}
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+        {list.map((e) => (
+          <button key={e.id} onClick={() => setOpenNo(e.no)} className="card card-hover p-2 text-center" style={{ ['--accent' as string]: TYPE_META[e.type].color, filter: owned.has(e.name) ? undefined : 'grayscale(1) opacity(.55)' }}>
+            <CreatureArt id={e.id} type={e.type} name={e.name} size={72} className="mx-auto" />
+            <div className="mt-1 text-[10px] text-slate-500">#{String(e.no).padStart(3, '0')}</div>
+            <div className="truncate text-xs font-bold text-white">{e.name}</div>
+            <RarityBadge rarity={e.rarity} />
+          </button>
+        ))}
+      </div>
+      <Drawer open={!!open} onClose={() => setOpenNo(null)} accent={open ? TYPE_META[open.type].color : undefined}>
+        {open && (
+          <div className="space-y-4 text-center">
+            <CreatureArt id={open.id} type={open.type} name={open.name} size={200} className="mx-auto" />
+            <div>
+              <div className="text-xs text-slate-500">Kuridex #{String(open.no).padStart(3, '0')}</div>
+              <h2 className="font-display text-2xl font-extrabold text-white">{open.name}</h2>
+              <div className="mt-1 flex justify-center gap-2"><TypeBadge type={open.type} /><RarityBadge rarity={open.rarity} /></div>
+            </div>
+            <div className="grid grid-cols-4 gap-2 text-xs text-slate-300">
+              <span>❤️ {open.stats.hp}</span><span>⚔️ {open.stats.atk}</span><span>🛡️ {open.stats.def}</span><span>💨 {open.stats.spd}</span>
+            </div>
+            <div>
+              <div className="mb-1 text-xs font-bold text-slate-300">Familia evolutiva</div>
+              <div className="flex items-center justify-center gap-2">
+                {open.family.map((no, i) => {
+                  const f = CATALOG.find((x) => x.no === no)!;
+                  return (
+                    <div key={no} className="flex items-center gap-2">
+                      {i > 0 && <span className="text-slate-500">→</span>}
+                      <button onClick={() => setOpenNo(no)} className={`rounded-lg p-1 ${no === open.no ? 'ring-2 ring-violet-400' : ''}`}>
+                        <CreatureArt id={f.id} type={f.type} name={f.name} size={64} />
+                        <div className="text-[10px] text-slate-400">{f.name}</div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <button className="btn w-full" disabled={!!lock || s.resources.gemas < open.price} onClick={() => dispatch({ type: 'buyCreature', catalogId: open.id })}>
+              {lock ? '🔒 Tienda bloqueada' : `Comprar · 💎 ${open.price}`}
+            </button>
+            {lock && <LockNote text={lock} />}
+          </div>
+        )}
+      </Drawer>
+    </div>
+  );
+}
+
 export function Collection() {
   const { state: s, dispatch } = useGame();
   const [type, setType] = useState<CreatureType | 'all'>('all');
   const [status, setStatus] = useState<CreatureStatus | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'mine' | 'shop'>('mine');
+  const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>('mine');
 
   const list = s.creatures.filter((c) => (type === 'all' || c.type === type) && (status === 'all' || c.status === status));
   const sel = s.creatures.find((c) => c.id === selectedId) ?? null;
@@ -63,8 +128,10 @@ export function Collection() {
       <div className="mb-4 flex gap-2">
         <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis bichos</button>
         <button className={pill(tab === 'shop')} onClick={() => setTab('shop')}>🛒 Tienda de bichos</button>
+        <button className={pill(tab === 'dex')} onClick={() => setTab('dex')}>📖 Kuridex</button>
       </div>
       {tab === 'shop' && <Shop type={type} setType={setType} pill={pill} />}
+      {tab === 'dex' && <Dex type={type} setType={setType} pill={pill} />}
       {tab === 'mine' && (<>
       <div className="mb-4 space-y-2">
         <div className="flex flex-wrap gap-1.5">

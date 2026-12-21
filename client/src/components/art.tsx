@@ -1,4 +1,6 @@
 import type { JSX } from 'react';
+import { kurimonByName } from '../data/catalog';
+import { kuriImage } from '../data/kuridex';
 import { avatarFromLook } from '../domain/avatar';
 import { TYPE_META } from '../domain/constants';
 import { Avatar } from './Avatar';
@@ -33,12 +35,29 @@ export function CreatureArt({
   type,
   size = 96,
   className = '',
+  name,
 }: {
   id: string;
   type: CreatureType;
   size?: number;
   className?: string;
+  /** Si es un Kurimon de la Kuridex, se enseña su ilustración. */
+  name?: string;
 }) {
+  const kuri = name ? kurimonByName(name) : undefined;
+  if (kuri) {
+    return (
+      <img
+        src={kuriImage(kuri.no)}
+        alt={kuri.name}
+        width={size}
+        height={size}
+        loading="lazy"
+        className={`rounded-xl bg-white object-contain ${className}`}
+        style={{ width: size, height: size, padding: size > 70 ? 4 : 2 }}
+      />
+    );
+  }
   const color = TYPE_META[type].color;
   const h = hash(id);
   const wide = 30 + (h % 8);

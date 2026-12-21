@@ -1,8 +1,15 @@
 import type { Creature, CreatureType, Rarity, Stats } from '../domain/types';
+import { CHAINS, KURIDEX } from './kuridex';
 
 /** Bichos que se pueden comprar con gemas. Cada compra crea un ejemplar nuevo. */
 export interface CatalogEntry {
   id: string;
+  /** Número en la Kuridex (001-100). */
+  no: number;
+  /** Números de su familia evolutiva, de la forma básica a la final. */
+  family: number[];
+  /** Posición en su familia (0 = básica). */
+  stage: number;
   name: string;
   type: CreatureType;
   rarity: Rarity;
@@ -26,36 +33,19 @@ const FLAVOR: Record<CreatureType, Partial<Stats>> = {
   veneno: { atk: 4 }, siniestro: { atk: 6 }, acero: { def: 10, spd: -6 }, 
 };
 
-const C: Rarity = 'comun', R: Rarity = 'rara', E: Rarity = 'epica', L: Rarity = 'legendaria';
+const familyOf = (no: number): number[] => CHAINS.find((c) => c.includes(no)) ?? [no];
 
-const SPECIES: Record<CreatureType, [string, Rarity][]> = {
-  normal: [['Pelusón', C], ['Rolón', R], ['Gregal', E]],
-  fuego: [['Ascuar', C], ['Cenizor', R], ['Pirelio', L]],
-  agua: [['Marejín', C], ['Perlaq', R], ['Abisalo', E]],
-  planta: [['Hojarín', C], ['Musgol', R], ['Espinela', E]],
-  electrico: [['Chispín', C], ['Voltaxo', R], ['Relampo', E]],
-  hielo: [['Escarcha', C], ['Glaciol', R], ['Nevisco', E]],
-  lucha: [['Golpín', C], ['Puñarro', R], ['Dojarro', E]],
-  veneno: [['Toxín', C], ['Ponzoñal', R], ['Culebro', E]],
-  tierra: [['Barrón', C], ['Cavarro', R], ['Terrón', E]],
-  volador: [['Brisel', C], ['Cúmulo', R], ['Ventarro', E]],
-  psiquico: [['Onírico', C], ['Mentalix', R], ['Telepo', E]],
-  bicho: [['Zumbélula', C], ['Larvín', R], ['Escarabo', E]],
-  roca: [['Pedregón', C], ['Gravilo', R], ['Cuarzol', E]],
-  fantasma: [['Umbrelo', C], ['Noctáfago', R], ['Velaris', L]],
-  dragon: [['Escamín', C], ['Aliscar', R], ['Dracuno', L]],
-  siniestro: [['Sigilo', C], ['Cuervín', R], ['Tinieblo', E]],
-  acero: [['Remachín', C], ['Ferrumbo', R], ['Blindor', E]],
-  hada: [['Duendín', C], ['Lumina', R], ['Brilluela', E]],
-};
-
-export const CATALOG: CatalogEntry[] = (Object.keys(SPECIES) as CreatureType[]).flatMap((type) =>
-  SPECIES[type].map(([name, rarity]) => {
-    const stats = { ...BASE[rarity] };
-    for (const [k, v] of Object.entries(FLAVOR[type])) stats[k as keyof Stats] += v as number;
-    return { id: `${type}-${name}`, name, type, rarity, stats, price: PRICE[rarity] };
-  }),
-);
+/** Las 100 criaturas de la Kuridex. Los evolucionados salen algo más fuertes que sus formas previas. */
+export const CATALOG: CatalogEntry[] = KURIDEX.map((k) => {
+  const family = familyOf(k.no);
+  const stage = family.indexOf(k.no);
+  const stats = { ...BASE[k.rarity] };
+  for (const [key, v] of Object.entries(FLAVOR[k.type])) stats[key as keyof Stats] += v as number;
+  const mult = 1 + 0.06 * stage;
+  const jitter = (key: number) => ((k.no * 7 + key * 13) % 7) - 3; // pequeña variación fija por criatura
+  (Object.keys(stats) as (keyof Stats)[]).forEach((key, i) => (stats[key] = Math.round(stats[key] * mult) + jitter(i)));
+  return { id: `k${String(k.no).padStart(3, '0')}`, no: k.no, name: k.name, type: k.type, rarity: k.rarity, stats, price: PRICE[k.rarity], family, stage };
+});
 
 export function newCreatureFrom(entry: CatalogEntry, id: string): Creature {
   return {
@@ -71,6 +61,7 @@ export function newCreatureFrom(entry: CatalogEntry, id: string): Creature {
     trainingTicksLeft: 0,
     moves: [entry.type],
     guardSegment: null,
+    kuri: entry.no,
   };
 }
 
@@ -84,3 +75,5 @@ export function speciesStats(name: string, type: CreatureType, rarity: Rarity): 
   for (const [k, v] of Object.entries(FLAVOR[type])) stats[k as keyof Stats] += v as number;
   return stats;
 }
+
+export const kurimonByName = (name: string): CatalogEntry | undefined => CATALOG.find((e) => e.name === name);

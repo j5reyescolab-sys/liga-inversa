@@ -47,7 +47,7 @@ export function CreatureCard({
         <LevelChip level={c.level} color={color} />
       </div>
       <div className="relative flex justify-center py-1">
-        <CreatureArt id={c.id} type={c.type} size={92} className="anim-float" />
+        <CreatureArt id={c.id} type={c.type} name={c.name} size={92} className="anim-float" />
       </div>
       <div className="relative text-center font-display text-base font-extrabold text-white">{c.name}</div>
       <div className="relative mt-1 flex items-center justify-center gap-1.5">
@@ -137,7 +137,7 @@ export function TeamSlots({
         return (
           <div key={c.id} onClick={() => onSelect?.(c.id)}
             className={`relative flex min-w-[72px] flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5 ${onSelect ? 'cursor-pointer transition hover:bg-white/10' : ''}`} style={{ border: `1px solid ${color}44` }}>
-            <CreatureArt id={c.id} type={c.type} size={size} />
+            <CreatureArt id={c.id} type={c.type} name={c.name} size={size} />
             <div className="text-[11px] font-bold text-white">{c.name}</div>
             <div className="text-[10px] text-slate-400">Nv. {c.level}</div>
             {onRemove && (

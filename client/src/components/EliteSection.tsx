@@ -12,7 +12,7 @@ function TeamRow({ team, prefix }: { team: EliteTeamMember[]; prefix: string }) 
     <div className="flex flex-wrap gap-2">
       {team.map((m, i) => (
         <div key={`${m.name}${i}`} className="flex w-[88px] flex-col items-center rounded-xl bg-black/25 py-1.5" style={{ border: `1px solid ${TYPE_META[m.type].color}44` }}>
-          <CreatureArt id={`${prefix}-${i}-${m.name}`} type={m.type} size={52} />
+          <CreatureArt id={`${prefix}-${i}-${m.name}`} type={m.type} name={m.name} size={52} />
           <div className="text-center text-[11px] font-bold leading-tight text-white">{m.name}</div>
           <div className="text-[10px] text-slate-400">Nv. {m.level}</div>
         </div>

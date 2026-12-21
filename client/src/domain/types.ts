@@ -48,6 +48,8 @@ export interface Creature {
   trainingTicksLeft: number;
   /** Tramo del camino que vigila (1-12 = camino hacia la etapa N), si es guardián. */
   guardSegment: number | null;
+  /** Número en la Kuridex (001-100), si es un Kurimon. */
+  kuri?: number;
   /** Tipos de sus ataques. El primero es innato (su propio tipo); el resto se enseñan. */
   moves: CreatureType[];
 }

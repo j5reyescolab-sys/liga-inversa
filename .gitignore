@@ -5,3 +5,6 @@ dist
 grabaciones/
 obs/
 .claude/
+
+# PDF original de la Kuridex (las ilustraciones recortadas ya están en client/public/kurimons)
+Kuridex/

@@ -13,7 +13,7 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
   return (
     <div className="space-y-4">
       <div className="text-center">
-        <CreatureArt id={c.id} type={c.type} size={140} className="anim-float mx-auto" />
+        <CreatureArt id={c.id} type={c.type} name={c.name} size={160} className="anim-float mx-auto" />
         <h2 className="font-display text-2xl font-extrabold text-white">{c.name}</h2>
         <div className="mt-1 flex items-center justify-center gap-2">
           <TypeBadge type={c.type} />
@@ -74,7 +74,7 @@ export function CreaturePicker({ s, leader, onPick, disabled = false }: { s: Gam
       <p className="text-xs text-slate-400">Ordenadas por ventaja de tipos contra los aspirantes actuales (verde = les va bien).{specialty && ` Las de tipo ${TYPE_META[specialty].label} dan +${bonus}% con este líder.`}</p>
       {rows.map(({ c, adv }) => (
         <button key={c.id} disabled={disabled} onClick={() => onPick(c)} className="card card-hover flex w-full items-center gap-3 p-2 text-left disabled:opacity-50" style={{ ['--accent' as string]: TYPE_META[c.type].color }}>
-          <CreatureArt id={c.id} type={c.type} size={48} />
+          <CreatureArt id={c.id} type={c.type} name={c.name} size={48} />
           <div className="flex-1">
             <div className="font-bold text-white">{c.name}</div>
             <div className="text-xs text-slate-400">Nv. {c.level} · Poder {creaturePower(c)} · {c.moves.map((m) => TYPE_META[m].icon).join(' ')}</div>
