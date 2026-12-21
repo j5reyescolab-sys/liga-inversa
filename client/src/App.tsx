@@ -1,3 +1,4 @@
+import { BattleViewerProvider } from './components/BattleViewer';
 import { Intro } from './components/Intro';
 import { Layout } from './components/Layout';
 import { RewardModal } from './components/RewardModal';
@@ -14,7 +15,7 @@ function Game() {
   const [route, go, param] = useRoute();
   if (!state.introDone) return <Intro />;
   return (
-    <>
+    <BattleViewerProvider>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
         {route === 'mapa' && <MapPage go={go} />}
@@ -23,7 +24,7 @@ function Game() {
         {route === 'kuridex' && <Collection />}
       </Layout>
       <RewardModal go={go} />
-    </>
+    </BattleViewerProvider>
   );
 }
 

@@ -1,4 +1,4 @@
-// Motor de combate automático por turnos, criatura contra criatura. Puro: mismo estado + mismo RNG = mismo combate.
+// Motor de combate automático: los dos Kurimons atacan a la vez y aguanta el que sobreviva. Puro: mismo estado + mismo RNG = mismo combate.
 import { typeMult } from './typechart';
 import type { CreatureType } from './types';
 
@@ -17,14 +17,24 @@ export interface Fighter {
   spd: number;
 }
 
-export interface BattleEvent {
-  side: Side;
-  actor: string;
-  target: string;
-  moveType: CreatureType;
+/** Un golpe: con qué tipo, lo eficaz que ha sido y el daño (0 si el rival lo esquiva o es inmune). */
+export interface Hit {
+  move: CreatureType;
   eff: number;
   dmg: number;
-  ko: boolean;
+  dodged: boolean;
+}
+
+/** Un choque: los dos Kurimons en pie atacan a la vez. */
+export interface BattleRound {
+  /** Posición en su equipo de quien pelea por el aspirante y por la Liga. */
+  a: number;
+  l: number;
+  aHit: Hit;
+  lHit: Hit;
+  /** Vida (0-100) de cada uno después del choque. */
+  aHp: number;
+  lHp: number;
 }
 
 export interface TeamLine {
@@ -39,13 +49,14 @@ export interface BattleReport {
   kind: 'gym' | 'elite' | 'champion' | 'mini';
   place: string;
   challenger: string;
+  challengerId: string;
   winner: Side;
   asp: TeamLine[];
   lg: TeamLine[];
   /** Cuántos bichos le quedaban en pie a cada bando al terminar. */
   left: { asp: number; lg: number };
   rounds: number;
-  events: BattleEvent[];
+  log: BattleRound[];
 }
 
 /** Cómo juega cada bando: el aspirante según su habilidad y la Liga según su líder. */
@@ -60,9 +71,9 @@ export interface BattleRules {
   lgSpecialty: { type: CreatureType | null; bonus: number };
 }
 
-export const hpPercent = (f: Fighter): number => Math.max(0, Math.round((f.hp / f.maxHp) * 100));
+export const hpPercent = (f: Fighter): number => (f.hp <= 0 ? 0 : Math.max(1, Math.round((f.hp / f.maxHp) * 100)));
 
-const MAX_EVENTS = 80;
+const MAX_LOG = 80;
 
 /** El mejor ataque de `a` contra `d`: el de mayor eficacia (a igualdad, el de su propio tipo). */
 function bestMove(a: Fighter, d: Fighter): { type: CreatureType; eff: number } {
@@ -91,33 +102,29 @@ function pickNext(team: Fighter[], foe: Fighter, chooseBest: number, rng: () => 
   return alive[0].i;
 }
 
-function hit(
-  a: Fighter,
-  d: Fighter,
-  side: Side,
-  rules: BattleRules,
-  rng: () => number,
-): BattleEvent {
+/** Calcula un golpe sin aplicarlo: el daño de los dos se aplica a la vez. */
+function hit(a: Fighter, d: Fighter, side: Side, rules: BattleRules, rng: () => number): Hit {
   const move = bestMove(a, d);
   let eff = move.eff;
   // Resistencia del líder: aguanta mejor los golpes súper eficaces.
   if (side === 'asp' && eff > 1) eff = 1 + (eff - 1) * (1 - rules.lgResist);
   let stab = a.types.includes(move.type) ? 1.2 : 1;
   if (side === 'lg' && rules.lgSpecialty.type && a.types.includes(rules.lgSpecialty.type) && a.types.includes(move.type)) stab += rules.lgSpecialty.bonus;
+  // La velocidad sirve para esquivar: cuanto más rápido es el rival que el atacante, más probable (máx. 20%).
+  const dodged = rng() < Math.max(0, Math.min(0.2, ((d.spd - a.spd) / d.spd) * 0.5));
   const base = (0.4 * a.level + 2) * 60 * (a.atk / Math.max(1, d.def)) / 50 + 2;
-  const dmg = eff === 0 ? 0 : Math.max(1, Math.round(base * stab * eff * (0.85 + rng() * 0.15)));
-  d.hp = Math.max(0, d.hp - dmg);
-  return { side, actor: a.name, target: d.name, moveType: move.type, eff, dmg, ko: d.hp <= 0 };
+  const dmg = dodged || eff === 0 ? 0 : Math.max(1, Math.round(base * stab * eff * (0.85 + rng() * 0.15)));
+  return { move: move.type, eff: move.eff, dmg, dodged };
 }
 
-/** Lucha hasta que un bando se queda sin bichos. Muta las copias de `asp` y `lg` que se le pasan. */
+/** Lucha hasta que un bando se queda sin Kurimons. Muta las copias de `asp` y `lg` que se le pasan. */
 export function runBattle(
   asp: Fighter[],
   lg: Fighter[],
   rules: BattleRules,
   rng: () => number,
-): Pick<BattleReport, 'winner' | 'left' | 'rounds' | 'events'> {
-  const events: BattleEvent[] = [];
+): Pick<BattleReport, 'winner' | 'left' | 'rounds' | 'log'> {
+  const log: BattleRound[] = [];
   let ai = 0;
   let li = 0;
   let rounds = 0;
@@ -127,20 +134,19 @@ export function runBattle(
     rounds++;
     const a = asp[ai];
     const l = lg[li];
-    const aspFirst = a.spd > l.spd || (a.spd === l.spd && rng() < 0.5);
-    const order: [Fighter, Fighter, Side][] = aspFirst ? [[a, l, 'asp'], [l, a, 'lg']] : [[l, a, 'lg'], [a, l, 'asp']];
-    for (const [att, def, side] of order) {
-      if (att.hp <= 0 || def.hp <= 0) continue;
-      const e = hit(att, def, side, rules, rng);
-      if (events.length < MAX_EVENTS) events.push(e);
-      if (e.ko) break;
-    }
+    const aHit = hit(a, l, 'asp', rules, rng);
+    const lHit = hit(l, a, 'lg', rules, rng);
+    l.hp = Math.max(0, l.hp - aHit.dmg);
+    a.hp = Math.max(0, a.hp - lHit.dmg);
+    if (log.length < MAX_LOG) log.push({ a: ai, l: li, aHit, lHit, aHp: hpPercent(a), lHp: hpPercent(l) });
+    // Los relevos se eligen mirando a quién hay delante.
     if (a.hp <= 0) ai = pickNext(asp, l, rules.aspChoose, rng);
     if (l.hp <= 0) li = pickNext(lg, a, rules.lgChoose, rng);
   }
 
   const aLeft = alive(asp);
   const lLeft = alive(lg);
-  const winner: Side = lLeft === 0 ? 'asp' : aLeft === 0 ? 'lg' : aLeft / asp.length > lLeft / lg.length ? 'asp' : 'lg';
-  return { winner, left: { asp: aLeft, lg: lLeft }, rounds, events };
+  // Si caen los dos últimos a la vez, gana quien defiende.
+  const winner: Side = aLeft === 0 ? 'lg' : lLeft === 0 ? 'asp' : aLeft / asp.length > lLeft / lg.length ? 'asp' : 'lg';
+  return { winner, left: { asp: aLeft, lg: lLeft }, rounds, log };
 }

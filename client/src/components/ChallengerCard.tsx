@@ -1,5 +1,6 @@
 import { CreatureArt, Portrait } from './art';
 import { ChallengerTrack } from './ChallengerTrack';
+import { useWatchBattle } from './BattleViewer';
 import { LevelChip, ProgressBar, TypeBadges } from './ui';
 import { STAGE_NAMES } from '../domain/constants';
 import { challengerLevel, formatDuration, pendingGuard, typeAdvantage } from '../domain/formulas';
@@ -17,6 +18,9 @@ const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: str
 
 export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
   const st = STATUS[c.status];
+  const watch = useWatchBattle();
+  // El último combate que ha jugado este aspirante.
+  const last = s.battles.find((b) => b.challengerId === c.id);
   const adv = typeAdvantage(s, c);
   const guard = pendingGuard(s, c);
   const chance = guard ? null : estimateWinChance(s, c);
@@ -39,6 +43,9 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
         </div>
       </div>
       <div className="mt-3"><ChallengerTrack ch={c} /></div>
+      <button className="btn mt-3 w-full" disabled={!last} onClick={() => last && watch(last)}>
+        {last ? `▶ Ver su último combate · ${last.place}` : 'Todavía no ha combatido'}
+      </button>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {c.team.map((m, i) => (
           <div key={i} className="rounded-lg bg-black/25 p-2 text-center">

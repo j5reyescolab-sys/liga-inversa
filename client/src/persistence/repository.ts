@@ -17,7 +17,10 @@ export const localStorageRepository: GameRepository = {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as GameState;
-      return parsed.version === SAVE_VERSION ? parsed : null;
+      if (parsed.version !== SAVE_VERSION) return null;
+      // Los informes de combate antiguos (por turnos) no se pueden reproducir.
+      parsed.battles = (parsed.battles ?? []).filter((b) => Array.isArray(b.log));
+      return parsed;
     } catch {
       return null;
     }

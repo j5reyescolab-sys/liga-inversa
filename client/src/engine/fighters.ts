@@ -125,12 +125,13 @@ export function fightStage(s: GameState, ch: Challenger, rng: () => number): boo
     kind: side.kind,
     place: side.place,
     challenger: ch.name,
+    challengerId: ch.id,
     winner,
     asp: asp.map(line),
     lg: lg.map(line),
     left: res.left,
     rounds: res.rounds,
-    events: res.events,
+    log: res.log,
   });
   return winner === 'asp';
 }
@@ -152,12 +153,13 @@ export function fightGuard(s: GameState, ch: Challenger, guard: Creature, rng: (
     kind: 'mini',
     place: `Camino a ${STAGE_NAMES[seg]}`,
     challenger: ch.name,
+    challengerId: ch.id,
     winner,
     asp: [line(chosen)],
     lg: [line(g)],
     left: res.left,
     rounds: res.rounds,
-    events: res.events,
+    log: res.log,
   });
   return winner === 'asp';
 }

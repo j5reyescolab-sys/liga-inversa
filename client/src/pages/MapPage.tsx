@@ -90,9 +90,9 @@ export function MapPage({ go }: { go: Go }) {
 
       <section className="mt-6">
         <h2 className="mb-1 font-display text-xl font-extrabold text-white">🥊 Últimos combates</h2>
-        <p className="mb-3 text-sm text-slate-400">Los combates son automáticos y por turnos: cada Kurimon se enfrenta de uno en uno, con sus ataques, su tipo y su nivel. Pulsa uno para ver qué pasó.</p>
+        <p className="mb-3 text-sm text-slate-400">Los combates son automáticos: los Kurimons salen de uno en uno, los dos atacan a la vez y sigue en pie el que sobreviva. Pulsa “Ver combate” para verlo.</p>
         <div className="space-y-2">
-          {s.battles.slice(0, 6).map((b, i) => <BattleReportView key={b.id} r={b} open={i === 0} />)}
+          {s.battles.slice(0, 6).map((b) => <BattleReportView key={b.id} r={b} />)}
           {s.battles.length === 0 && <p className="text-sm text-slate-500">Todavía no ha habido ningún combate.</p>}
         </div>
       </section>

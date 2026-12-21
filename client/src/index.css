@@ -64,3 +64,13 @@ body {
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #2a2f57; border-radius: 8px; }
+
+/* Visor de combate: los dos embisten a la vez. */
+@keyframes lungeRight { 0%,100% { transform: none; } 35% { transform: translateX(34px) scale(1.06); } 55% { transform: translateX(-6px); } }
+@keyframes lungeLeft { 0%,100% { transform: none; } 35% { transform: translateX(-34px) scale(1.06); } 55% { transform: translateX(6px); } }
+@keyframes damage { 0% { opacity: 0; transform: translateY(12px); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(-10px); } }
+@keyframes faint { to { opacity: .2; transform: translateY(24px) rotate(12deg); filter: grayscale(1); } }
+.anim-lunge-right { animation: lungeRight .5s ease; }
+.anim-lunge-left { animation: lungeLeft .5s ease; }
+.anim-damage { animation: damage .6s ease both; }
+.anim-faint { animation: faint .5s .25s ease both; }
