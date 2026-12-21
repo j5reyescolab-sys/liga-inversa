@@ -12,17 +12,24 @@ export const ROUTES: { id: Route; label: string; icon: string }[] = [
   { id: 'aspirantes', label: 'Aspirantes', icon: '⚔️' },
 ];
 
-const parse = (): Route => {
-  const h = window.location.hash.replace(/^#\/?/, '') as Route;
-  return ROUTES.some((r) => r.id === h) ? h : 'panel';
+/** La URL es `#/ruta` o `#/ruta/parametro` (por ejemplo, `#/gimnasios/gym-3`). */
+const parse = (): { route: Route; param: string | null } => {
+  const [h, param] = window.location.hash.replace(/^#\/?/, '').split('/');
+  const route = ROUTES.some((r) => r.id === h) ? (h as Route) : 'panel';
+  return { route, param: param || null };
 };
 
-export function useRoute(): [Route, (r: Route) => void] {
-  const [route, setRoute] = useState<Route>(parse);
+export type Go = (r: Route, param?: string) => void;
+
+export function useRoute(): [Route, Go, string | null] {
+  const [cur, setCur] = useState(parse);
   useEffect(() => {
-    const on = () => setRoute(parse());
+    const on = () => setCur(parse());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  return [route, (r) => (window.location.hash = `/${r}`)];
+  const go: Go = (r, param) => {
+    window.location.hash = param ? `/${r}/${param}` : `/${r}`;
+  };
+  return [cur.route, go, cur.param];
 }

@@ -4,6 +4,7 @@ import { Drawer, LockNote, SectionTitle } from '../components/ui';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import { guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
+import type { Go } from '../store/useRoute';
 
 /** Posición de cada etapa en el mapa (0-7 gimnasios, 8-11 Alto Mando, 12 Campeón). */
 const NODES: [number, number][] = [
@@ -15,7 +16,7 @@ const DOT_COLORS = ['#E24B4A', '#378ADD', '#BA7517', '#7F77DD', '#D4537E'];
 
 const mid = (k: number): [number, number] => [(NODES[k - 1][0] + NODES[k][0]) / 2, (NODES[k - 1][1] + NODES[k][1]) / 2];
 
-export function MapPage() {
+export function MapPage({ go }: { go: Go }) {
   const { state: s, dispatch } = useGame();
   const [seg, setSeg] = useState<number | null>(null);
   const [swapping, setSwapping] = useState(false);
@@ -49,7 +50,8 @@ export function MapPage() {
           <line x1={NODES[6][0]} y1={NODES[6][1]} x2={NODES[7][0]} y2={NODES[7][1]} stroke="#185FA5" strokeWidth="3" strokeDasharray="8 6" />
 
           {NODES.map((n, i) => (
-            <g key={i}>
+            <g key={i} className="cursor-pointer" onClick={() => (i < 8 ? go('gimnasios', s.gyms[i].id) : go('elite'))}>
+              <title>{i < 8 ? `Entrar en ${s.gyms[i].name}` : i === 12 ? 'Ver al Campeón' : 'Ver el Alto Mando'}</title>
               <circle cx={n[0]} cy={n[1]} r={i >= 8 ? 8 : 10} fill={i === 12 ? '#fbbf24' : i >= 8 ? '#a78bfa' : TYPE_META[s.gyms[i].type].color} stroke="#333" strokeWidth="2" />
               <text x={n[0]} y={n[1] + (i >= 7 && i <= 11 ? -15 : i === 12 ? -15 : 25)} textAnchor="middle" fontSize="11" fontWeight="bold" fill="#222">{LABELS[i]}</text>
             </g>
@@ -91,7 +93,7 @@ export function MapPage() {
           </span>
         ))}
       </div>
-      <p className="mt-3 text-xs text-slate-500">Cada círculo es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
+      <p className="mt-3 text-xs text-slate-500">Pulsa un gimnasio para entrar en él (o el Alto Mando para verlo). Cada círculo del camino es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
 
       <Drawer open={seg !== null} onClose={() => setSeg(null)} accent={guard ? TYPE_META[guard.type].color : undefined}>
         {seg !== null && (

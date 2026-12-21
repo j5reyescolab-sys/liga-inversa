@@ -13,14 +13,14 @@ import { useRoute } from './store/useRoute';
 
 function Game() {
   const { state } = useGame();
-  const [route, go] = useRoute();
+  const [route, go, param] = useRoute();
   if (!state.introDone) return <Intro />;
   return (
     <>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
-        {route === 'mapa' && <MapPage />}
-        {route === 'gimnasios' && <Gyms go={go} />}
+        {route === 'mapa' && <MapPage go={go} />}
+        {route === 'gimnasios' && <Gyms go={go} openId={param} />}
         {route === 'coleccion' && <Collection />}
         {route === 'lideres' && <Leaders />}
         {route === 'elite' && <Elite />}

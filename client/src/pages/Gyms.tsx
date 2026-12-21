@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
@@ -22,11 +22,19 @@ import {
   leaderDefense,
 } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
-import type { Route } from '../store/useRoute';
+import type { Go } from '../store/useRoute';
 
-export function Gyms({ go }: { go: (r: Route) => void }) {
+export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
   const { state: s, dispatch } = useGame();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(openId);
+  // Llegar desde el mapa con un gimnasio concreto abre su ficha.
+  useEffect(() => {
+    if (openId) setSelectedId(openId);
+  }, [openId]);
+  const closeGym = () => {
+    setSelectedId(null);
+    if (openId) go('gimnasios');
+  };
   // Elegir criatura para un hueco libre (add) o para relevar a un miembro (swap).
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; outId: string } | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -68,7 +76,7 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
         })}
       </div>
 
-      <Drawer open={!!sel} onClose={() => setSelectedId(null)} accent={sel ? TYPE_META[sel.type].color : undefined}>
+      <Drawer open={!!sel} onClose={closeGym} accent={sel ? TYPE_META[sel.type].color : undefined}>
         {sel && (() => {
           const color = TYPE_META[sel.type].color;
           const leader = s.leaders.find((l) => l.id === sel.leaderId)!;
