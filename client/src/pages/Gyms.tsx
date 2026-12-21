@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
+import { BattleReportView } from '../components/BattleReportView';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { EliteSection } from '../components/EliteSection';
 import { LeaderPanel } from '../components/LeaderPanel';
@@ -107,6 +108,15 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
                 {!isUnlocked(s, 'teamEdit') && <div className="mt-2"><LockNote text={`Equipo: ${lockText(s, 'teamEdit')}`} /></div>}
                 <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir una criatura, o una criatura para cambiarla o editar sus ataques.</p>
               </div>
+              {(() => {
+                const last = s.battles.find((b) => b.kind === 'gym' && b.place === sel.name);
+                return last ? (
+                  <div>
+                    <div className="mb-1 text-xs font-bold text-slate-300">Último combate en este gimnasio</div>
+                    <BattleReportView r={last} />
+                  </div>
+                ) : null;
+              })()}
               <div className="grid grid-cols-2 gap-2">
                 <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} lock={lockText(s, 'gymLevel')} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
                 <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} lock={lockText(s, 'fortify')} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />

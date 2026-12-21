@@ -73,3 +73,14 @@ export function newCreatureFrom(entry: CatalogEntry, id: string): Creature {
     guardSegment: null,
   };
 }
+
+export const catalogById = (id: string): CatalogEntry | undefined => CATALOG.find((e) => e.id === id);
+
+/** Estadísticas base de una especie: la del catálogo (por nombre) o una genérica de su rareza y tipo. */
+export function speciesStats(name: string, type: CreatureType, rarity: Rarity): Stats {
+  const found = CATALOG.find((e) => e.name === name && e.type === type);
+  if (found) return found.stats;
+  const stats = { ...BASE[rarity] };
+  for (const [k, v] of Object.entries(FLAVOR[type])) stats[k as keyof Stats] += v as number;
+  return stats;
+}

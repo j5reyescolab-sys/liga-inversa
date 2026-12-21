@@ -44,3 +44,9 @@ Todo usa una curva de niveles común (`domain/constants.ts`): poder = 55 × nive
 | Aspirantes | hasta 100, según su dificultad |
 
 `npx tsx client/tools/balance.ts` simula 4 horas con tres bots (pasivo, mejorador, estratega).
+
+## Combate
+
+Automático y por turnos, bicho contra bicho (`domain/battle.ts`, `engine/fighters.ts`): vida, ataque, defensa y velocidad
+salen del nivel, el tipo, los ataques y las estadísticas de cada bicho. El aspirante elige su equipo solo entre su grupo de bichos
+(10 en la primera región, hasta 54 en la última).

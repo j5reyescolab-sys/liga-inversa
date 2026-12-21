@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BattleReportView } from '../components/BattleReportView';
 import { ChallengerCard } from '../components/ChallengerCard';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { Drawer, LockNote, SectionTitle } from '../components/ui';
@@ -99,6 +100,15 @@ export function MapPage({ go }: { go: Go }) {
           {s.challengers.map((c) => <ChallengerCard key={c.id} c={c} s={s} />)}
         </div>
         {s.challengers.length === 0 && <p className="text-sm text-slate-500">No hay aspirantes ahora mismo: aprovecha para preparar la Liga.</p>}
+      </section>
+
+      <section className="mt-6">
+        <h2 className="mb-1 font-display text-xl font-extrabold text-white">🥊 Últimos combates</h2>
+        <p className="mb-3 text-sm text-slate-400">Los combates son automáticos y por turnos: cada bicho se enfrenta de uno en uno, con sus ataques, su tipo y su nivel. Pulsa uno para ver qué pasó.</p>
+        <div className="space-y-2">
+          {s.battles.slice(0, 6).map((b, i) => <BattleReportView key={b.id} r={b} open={i === 0} />)}
+          {s.battles.length === 0 && <p className="text-sm text-slate-500">Todavía no ha habido ningún combate.</p>}
+        </div>
       </section>
 
       <Drawer open={seg !== null} onClose={() => setSeg(null)} accent={guard ? TYPE_META[guard.type].color : undefined}>

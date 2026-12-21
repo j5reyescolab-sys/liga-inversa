@@ -1,0 +1,173 @@
+// Construye los luchadores de cada bando y resuelve los combates del juego.
+import { bestMatchIndex, runBattle } from '../domain/battle';
+import type { BattleReport, BattleRules, Fighter, TeamLine } from '../domain/battle';
+import { CREATURE_TYPES, stageLevel, STAGE_NAMES } from '../domain/constants';
+import { catalogById, speciesStats } from '../data/catalog';
+import {
+  challengerLevel,
+  leaderCreatures,
+  specialtyBonus,
+} from '../domain/formulas';
+import type { Challenger, Creature, CreatureType, GameState, Gym, Leader, Stats } from '../domain/types';
+
+/** Estadística de referencia según nivel: el nivel manda sobre todo lo demás. */
+const scale = (level: number) => 10 + 1.6 * level;
+const sum = (s: Stats) => s.hp + s.atk + s.def + s.spd;
+
+function build(name: string, type: CreatureType, moves: CreatureType[], level: number, stats: Stats, baseSum: number, q: number): Fighter {
+  const k = (scale(level) * 4 * q) / baseSum;
+  const maxHp = Math.round(2.5 * stats.hp * k + 2 * level);
+  return { name, type, moves, level, hp: maxHp, maxHp, atk: stats.atk * k, def: stats.def * k, spd: stats.spd * k };
+}
+
+const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** Segundo ataque de un bicho del aspirante: un tipo distinto del suyo, fijo por especie. */
+const coverageMove = (speciesId: string, own: CreatureType): CreatureType => {
+  const t = CREATURE_TYPES[hash(speciesId) % CREATURE_TYPES.length];
+  return t === own ? CREATURE_TYPES[(hash(speciesId) + 7) % CREATURE_TYPES.length] : t;
+};
+
+const line = (f: Fighter): TeamLine => ({ name: f.name, type: f.type, level: f.level });
+
+// ---- Liga ------------------------------------------------------------------------
+
+function creatureFighter(c: Creature, level: number, q: number): Fighter {
+  return build(c.name, c.type, c.moves, level, c.stats, sum(speciesStats(c.name, c.type, c.rarity)), q);
+}
+
+const leaderRules = (l: Leader | null): BattleRules => ({
+  aspChoose: 0.7,
+  lgChoose: l ? Math.min(1, 0.4 + l.stats.estrategia * 0.006) : 0.7,
+  lgResist: l ? Math.min(0.5, l.stats.resistencia * 0.004) : 0.16,
+  lgSpecialty: l ? { type: l.specialty, bonus: specialtyBonus(l) } : { type: null, bonus: 0 },
+});
+
+export interface Side {
+  fighters: Fighter[];
+  rules: BattleRules;
+  kind: BattleReport['kind'];
+  place: string;
+}
+
+/** Quién defiende en una etapa (0-7 gimnasios, 8-11 Alto Mando, 12 Campeón). */
+export function leagueSide(s: GameState, stage: number): Side {
+  if (stage < 8) {
+    const g = s.gyms.find((x) => x.number === stage + 1) as Gym;
+    const l = s.leaders.find((x) => x.id === g.leaderId) ?? null;
+    // La calidad del equipo se nota en los bichos: nivel del gimnasio + fortificación + líder.
+    const boost = (1 + 0.025 * g.fortification) * (1 + (l?.level ?? 0) / 200);
+    const fighters = l ? leaderCreatures(s, l).map((c) => creatureFighter(c, g.level, boost)) : [];
+    return { fighters, rules: leaderRules(l), kind: 'gym', place: g.name };
+  }
+  const base = leaderRules(null);
+  if (stage < 12) {
+    const e = s.elite[stage - 8];
+    const fighters = e.team.map((m, i) => {
+      const st = speciesStats(m.name, m.type, 'epica');
+      return build(m.name, m.type, [m.type], e.level - i, st, sum(st), 1.15);
+    });
+    return { fighters, rules: base, kind: 'elite', place: `Alto Mando · ${e.name}` };
+  }
+  const fighters = s.champion.team.map((m, i) => {
+    const st = speciesStats(m.name, m.type, 'epica');
+    return build(m.name, m.type, [m.type], s.champion.level - (i > 0 ? 1 : 0), st, sum(st), 1.15);
+  });
+  return { fighters, rules: base, kind: 'champion', place: `Campeón · ${s.player.name}` };
+}
+
+// ---- Aspirantes -------------------------------------------------------------------
+
+export function aspirantFighters(ch: Challenger): Fighter[] {
+  const lvl = challengerLevel(ch);
+  const q = ch.skill * (1 + Math.min(0.2, 0.04 * ch.defeats)) * (ch.fated ? 1.6 : 1);
+  return ch.team.map((m) => {
+    const entry = catalogById(m.speciesId);
+    const st = entry?.stats ?? speciesStats(m.name, m.type, 'comun');
+    return build(m.name, m.type, [m.type, coverageMove(m.speciesId, m.type)], lvl, st, sum(st), q);
+  });
+}
+
+const aspRulesChoose = (ch: Challenger) => Math.min(1, 0.5 + 0.05 * ch.difficulty);
+
+// ---- Combates ---------------------------------------------------------------------
+
+let reportCounter = 0;
+
+function store(s: GameState, r: BattleReport) {
+  s.battles.unshift(r);
+  if (s.battles.length > 12) s.battles.length = 12;
+}
+
+/** Combate completo de un aspirante contra una etapa. Guarda el informe y devuelve si ganó el aspirante. */
+export function fightStage(s: GameState, ch: Challenger, rng: () => number): boolean {
+  const side = leagueSide(s, ch.stage);
+  const asp = aspirantFighters(ch);
+  const lg = side.fighters;
+  if (lg.length === 0) return true;
+  const rules = { ...side.rules, aspChoose: aspRulesChoose(ch) };
+  const res = runBattle(asp, lg.map((f) => ({ ...f })), rules, rng);
+  let winner = res.winner;
+  if (ch.fated && winner === 'lg') winner = 'asp'; // el aspirante del tutorial siempre gana
+  reportCounter += 1;
+  store(s, {
+    id: `bt-${s.tick}-${reportCounter}`,
+    kind: side.kind,
+    place: side.place,
+    challenger: ch.name,
+    winner,
+    asp: asp.map(line),
+    lg: lg.map(line),
+    left: res.left,
+    rounds: res.rounds,
+    events: res.events,
+  });
+  return winner === 'asp';
+}
+
+/** Mini combate en el camino: el aspirante saca a su mejor bicho contra el guardián. */
+export function fightGuard(s: GameState, ch: Challenger, guard: Creature, rng: () => number): boolean {
+  const seg = guard.guardSegment ?? 1;
+  const level = Math.round(stageLevel(seg) * 0.7);
+  const q = (1 + 0.025 * 0) * 1;
+  const g = creatureFighter(guard, level, q);
+  const asp = aspirantFighters(ch);
+  const idx = bestMatchIndex(asp, g);
+  const chosen = asp[idx >= 0 ? idx : 0];
+  const res = runBattle([chosen], [g], { ...leaderRules(null), aspChoose: 1 }, rng);
+  const winner = ch.fated ? 'asp' : res.winner;
+  reportCounter += 1;
+  store(s, {
+    id: `bt-${s.tick}-${reportCounter}`,
+    kind: 'mini',
+    place: `Camino a ${STAGE_NAMES[seg]}`,
+    challenger: ch.name,
+    winner,
+    asp: [line(chosen)],
+    lg: [line(g)],
+    left: res.left,
+    rounds: res.rounds,
+    events: res.events,
+  });
+  return winner === 'asp';
+}
+
+/** Probabilidad aproximada de que el aspirante supere su obstáculo actual (muchas simulaciones rápidas). */
+export function estimateWinChance(s: GameState, ch: Challenger, runs = 20): number {
+  let seed = hash(ch.id) + s.tick;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  let wins = 0;
+  const side = leagueSide(s, Math.min(ch.stage, 12));
+  if (side.fighters.length === 0) return 1;
+  for (let i = 0; i < runs; i++) {
+    const asp = aspirantFighters(ch);
+    const lg = side.fighters.map((f) => ({ ...f }));
+    const res = runBattle(asp, lg, { ...side.rules, aspChoose: aspRulesChoose(ch) }, rng);
+    if (res.winner === 'asp') wins++;
+  }
+  return wins / runs;
+}
+

@@ -4,7 +4,7 @@ import { createInitialState } from '../src/data/seed';
 import { runTick } from '../src/engine/simulation';
 import { gameReducer } from '../src/engine/reducer';
 import { CREATURE_TYPES } from '../src/domain/constants';
-import { gymUpgradeCost, gymFortifyCost, leaderUpgradeCost, leaderStatCost, statTrainCost, learnMoveCost, teamExpandCost } from '../src/domain/formulas';
+import { eliteMaxLevel, eliteUpgradeCost, gymUpgradeCost, gymFortifyCost, leaderUpgradeCost, leaderStatCost, statTrainCost, learnMoveCost, teamExpandCost } from '../src/domain/formulas';
 import type { GameAction, GameState } from '../src/domain/types';
 
 const mulberry = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -20,6 +20,8 @@ function spendCheapest(s: GameState, strategic: boolean): GameState {
       opts.push({ pri: 1, cost: gymFortifyCost(g).gemas ?? 0, a: { type: 'fortifyGym', gymId: g.id } });
       if (strategic) opts.push({ pri: 3, cost: teamExpandCost(g).gemas ?? 0, a: { type: 'expandGymTeam', gymId: g.id } });
     }
+    for (const e of s.elite) if (e.level < eliteMaxLevel(e.id)) opts.push({ pri: 2, cost: eliteUpgradeCost(e.level).gemas ?? 0, a: { type: 'upgradeElite', id: e.id } });
+    if (s.champion.level < eliteMaxLevel('champion')) opts.push({ pri: 1, cost: eliteUpgradeCost(s.champion.level).gemas ?? 0, a: { type: 'upgradeElite', id: 'champion' } });
     for (const l of s.leaders) {
       opts.push({ pri: 2, cost: leaderUpgradeCost(l).gemas ?? 0, a: { type: 'upgradeLeader', leaderId: l.id } });
       for (const k of ['estrategia', 'resistencia', 'carisma'] as const) opts.push({ pri: 4, cost: leaderStatCost(l, k).gemas ?? 0, a: { type: 'trainLeaderStat', leaderId: l.id, stat: k } });

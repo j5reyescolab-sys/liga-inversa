@@ -200,6 +200,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     champion: structuredClone(champion),
     challengers: [],
     log: [],
+    battles: [],
     tick: 0,
     logCounter: 0,
     challengerCounter: 0,

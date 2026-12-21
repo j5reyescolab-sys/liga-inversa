@@ -1,4 +1,5 @@
 import type { AvatarConfig, PlayerProfile } from './avatar';
+import type { BattleReport } from './battle';
 
 // Modelo de dominio. Todo el estado del juego es JSON serializable:
 // así se puede guardar en localStorage hoy y en PostgreSQL mañana.
@@ -109,6 +110,8 @@ export interface Champion {
 }
 
 export interface ChallengerCreature {
+  /** Especie del catálogo de la que sale (sus estadísticas base). */
+  speciesId: string;
   name: string;
   type: CreatureType;
   level: number;
@@ -135,6 +138,8 @@ export interface Challenger {
   fated: boolean;
   /** Cuánto de bueno es entre los de su dificultad (0.92-1.08), fijo. */
   skill: number;
+  /** Bichos entre los que puede elegir su equipo; crece al cambiar de región. */
+  pool: string[];
   /** Firma de la defensa que ya estudió; si cambia, vuelve a adaptarse. */
   scoutSig: string;
   /** Último tramo del camino ya cruzado (igual a `stage` = no hay tramo pendiente). */
@@ -186,6 +191,8 @@ export interface GameState {
   champion: Champion;
   challengers: Challenger[];
   log: LogEntry[];
+  /** Últimos combates, para poder verlos. */
+  battles: BattleReport[];
   tick: number;
   logCounter: number;
   challengerCounter: number;

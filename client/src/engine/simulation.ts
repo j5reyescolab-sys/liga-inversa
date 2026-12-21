@@ -1,36 +1,28 @@
-// Simulación idle + aspirantes NPC. Preparada para sustituirse por un motor de combate real:
-// solo `resolveBattle` decide quién gana un encuentro.
+// Simulación de la Liga: aspirantes NPC que avanzan, se adaptan y combaten (engine/fighters.ts).
 import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, giveUpReward, maxActiveChallengers } from '../domain/constants';
 import {
   challengerLevel,
-  challengerPower,
   currentDefenders,
-  defenseAtStage,
+  defendersAtStage,
   defenseSignature,
-  guardPower,
   pendingGuard,
   typeAdvantage,
-  winChance,
 } from '../domain/formulas';
 import type { Challenger, GameState } from '../domain/types';
 import { addCreatureXp, addLeaderXp, tickTraining } from './actions';
-import { beastName, createChallenger, pickCounterTypes } from './challengers';
+import { createChallenger, growPool, pickTeam, regionTeamSize } from './challengers';
+import { fightGuard, fightStage } from './fighters';
 import { pushLog } from './log';
 
-const BATTLE_TICKS = 5;
+const BATTLE_TICKS = 6;
 const RECOVER_TICKS = 8;
 /** Paciencia de un aspirante: los más hábiles aguantan más derrotas. */
 const maxDefeats = (ch: Challenger) => 3 + Math.floor(ch.difficulty / 3);
 export type Rng = () => number;
 
-/** Punto de extensión: aquí se enchufará el motor de combate por turnos. */
-export function resolveBattle(attack: number, defense: number, rng: Rng): boolean {
-  return rng() < winChance(attack, defense);
-}
-
 function spawnReplacement(s: GameState, rng: Rng) {
-  // Cada pocas superaciones, los aspirantes que llegan son más hábiles (máx. dificultad 10).
-  const base = Math.max(1, Math.min(8, 2 + Math.floor(s.totals.leagueBreaches / 4)));
+  // Los aspirantes que llegan son más hábiles con el tiempo (+1 por hora de juego) y con cada 10 superaciones (máx. dificultad 10).
+  const base = Math.max(1, Math.min(8, 2 + Math.floor(s.tick / 1800) + Math.floor(s.totals.leagueBreaches / 10)));
   const difficulty = Math.max(1, Math.min(10, base + Math.floor(rng() * 4) - 1));
   const ch = createChallenger(s, rng, difficulty);
   s.challengers.push(ch);
@@ -75,15 +67,9 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     ch.statusTicks -= 1;
     if (ch.statusTicks <= 0) {
       const defs = currentDefenders(s, ch);
-      const types = pickCounterTypes(defs, ch.difficulty, rng);
-      ch.team.forEach((m, i) => {
-        if (types[i]) {
-          m.type = types[i];
-          m.name = beastName(rng);
-        }
-      });
+      ch.team = pickTeam(ch, defs, regionTeamSize(ch.stage), rng);
       ch.status = 'avanzando';
-      pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${types.join(', ')}) para ${pendingGuard(s, ch) ? 'el camino' : STAGE_NAMES[ch.stage]}.`);
+      pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${ch.team.map((m) => m.name).join(', ')}) para ${pendingGuard(s, ch) ? 'el camino' : STAGE_NAMES[ch.stage]}.`);
     }
     return 'ok';
   }
@@ -96,7 +82,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       ch.status = 'avanzando';
       return 'ok';
     }
-    if (ch.fated || resolveBattle(challengerPower(ch), guardPower(guard) * typeAdvantage(s, ch), rng)) {
+    if (fightGuard(s, ch, guard, rng)) {
       ch.crossed = ch.stage;
       ch.status = 'avanzando';
       addCreatureXp(guard, 8);
@@ -143,15 +129,18 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   ch.statusTicks -= 1;
   if (ch.statusTicks > 0) return 'ok';
 
-  const attack = challengerPower(ch);
-  const defense = defenseAtStage(s, ch.stage) * typeAdvantage(s, ch);
   const stageName = STAGE_NAMES[ch.stage];
-  if (ch.fated || resolveBattle(attack, defense, rng)) {
+  if (fightStage(s, ch, rng)) {
     const gym = ch.stage < 8 ? s.gyms.find((g) => g.number === ch.stage + 1) : undefined;
     if (gym) gym.breaches += 1;
     ch.stage += 1;
     ch.maxStage = Math.max(ch.maxStage, ch.stage);
     ch.status = 'avanzando';
+    if (ch.stage < STAGE_COUNT) {
+      // Al cambiar de región ve más bichos y puede sacar un equipo mayor.
+      growPool(ch, rng);
+      if (ch.team.length < regionTeamSize(ch.stage)) ch.team = pickTeam(ch, defendersAtStage(s, ch.stage), regionTeamSize(ch.stage), rng);
+    }
     if (ch.stage >= STAGE_COUNT) {
       s.totals.leagueBreaches += 1;
       s.totals.clearTicksTotal += ch.ticksActive;
