@@ -173,6 +173,8 @@ export interface GameState {
   nextArrival: number;
   /** Para dar identificadores a los bichos comprados. */
   purchaseCounter: number;
+  /** Velocidad máxima desbloqueada con gemas (1, 3 u 8). */
+  speedLevel: number;
   /** Premio por mostrar al jugador. */
   pendingReward: Reward | null;
   resources: Resources;
@@ -233,6 +235,8 @@ export type GameAction =
   | { type: 'swapGuard'; outId: string; inId: string }
   | { type: 'tick'; count: number }
   | { type: 'buyCreature'; catalogId: string }
+  | { type: 'buyAndAssign'; catalogId: string; leaderId: string }
+  | { type: 'unlockSpeed'; speed: 3 | 8 }
   | { type: 'upgradeElite'; id: string }
   | { type: 'changeEliteType'; id: string; newType: CreatureType }
   | { type: 'dismissReward' }

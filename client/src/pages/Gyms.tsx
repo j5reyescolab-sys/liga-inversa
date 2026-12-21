@@ -4,6 +4,7 @@ import { TeamSlots } from '../components/creature';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { EliteSection } from '../components/EliteSection';
 import { LeaderPanel } from '../components/LeaderPanel';
+import { SlotPicker } from '../components/SlotPicker';
 import { ActionButton, CostLabel, Drawer, LevelChip, LockNote, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
 import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_TEAM_SIZE, TYPE_META, gymMaxLevel } from '../domain/constants';
 import {
@@ -101,7 +102,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
               <LeaderPanel leader={leader} />
               <div className="card p-3">
                 <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
-                <TeamSlots s={s} leader={leader} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={isUnlocked(s, 'teamEdit') ? () => setPicker({ mode: 'add' }) : undefined} onSelect={(id) => setMemberId(id)} />
+                <TeamSlots s={s} leader={leader} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={() => setPicker({ mode: 'add' })} onSelect={(id) => setMemberId(id)} />
                 {!isUnlocked(s, 'teamEdit') && <div className="mt-2"><LockNote text={`Equipo: ${lockText(s, 'teamEdit')}`} /></div>}
                 <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir una criatura, o una criatura para cambiarla o editar sus ataques.</p>
               </div>
@@ -169,20 +170,19 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
           <div>
             <h2 className="font-display text-xl font-extrabold text-white">{picker.mode === 'add' ? `Añadir a ${sel.name}` : 'Elegir el relevo'}</h2>
             <p className="mb-3 text-sm text-slate-400">Equipo de {selLeader.name}: {selLeader.creatureIds.length}/{sel.teamSize} huecos.</p>
-            <CreaturePicker
-              s={s}
-              leader={selLeader}
-              onPick={(c) => {
-                if (picker.mode === 'add') {
-                  dispatch({ type: 'assign', creatureId: c.id, leaderId: selLeader.id });
-                  if (selLeader.creatureIds.length + 1 >= sel.teamSize) setPicker(null);
-                } else {
+            {picker.mode === 'add' ? (
+              <SlotPicker leader={selLeader} onFull={() => setPicker(null)} />
+            ) : (
+              <CreaturePicker
+                s={s}
+                leader={selLeader}
+                onPick={(c) => {
                   dispatch({ type: 'swapCreature', outId: picker.outId, inId: c.id });
                   setPicker(null);
                   setMemberId(null);
-                }
-              }}
-            />
+                }}
+              />
+            )}
           </div>
         )}
       </Drawer>

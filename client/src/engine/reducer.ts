@@ -2,7 +2,9 @@ import type { GameAction, GameState } from '../domain/types';
 import { createInitialState } from '../data/seed';
 import {
   assignCreature,
+  buyAndAssign,
   buyCreature,
+  unlockSpeed,
   changeEliteType,
   upgradeElite,
   changeGymType,
@@ -37,6 +39,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'swapCreature':
       ok = swapCreature(s, action.outId, action.inId);
+      break;
+    case 'buyAndAssign':
+      ok = buyAndAssign(s, action.catalogId, action.leaderId);
+      break;
+    case 'unlockSpeed':
+      ok = unlockSpeed(s, action.speed);
       break;
     case 'buyCreature':
       ok = buyCreature(s, action.catalogId);

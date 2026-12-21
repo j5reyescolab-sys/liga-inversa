@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { DONATION_URL } from '../domain/constants';
+import { DONATION_URL, SPEED_COSTS } from '../domain/constants';
 import { leagueLevel } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import { ROUTES } from '../store/useRoute';
@@ -86,7 +86,7 @@ function DonateButton() {
 }
 
 export function Layout({ route, go, children }: { route: Route; go: (r: Route) => void; children: ReactNode }) {
-  const { state, speed, setSpeed } = useGame();
+  const { state, speed, setSpeed, dispatch } = useGame();
   return (
     <div className="flex min-h-screen">
       {/* Menú lateral (escritorio) */}
@@ -122,11 +122,26 @@ export function Layout({ route, go, children }: { route: Route; go: (r: Route) =
           <div className="font-display text-base font-extrabold text-white md:hidden">🏆 Liga Inversa</div>
           <ResourceBar />
           <div className="flex items-center gap-1 text-xs" title="Velocidad de la simulación">
-            {[0, 1, 3, 8].map((v) => (
-              <button key={v} onClick={() => setSpeed(v)} className={`rounded-lg px-2 py-1 font-bold ${speed === v ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}>
-                {v === 0 ? '⏸' : `x${v}`}
-              </button>
-            ))}
+            {[0, 1, 3, 8].map((v) => {
+              const owned = v <= state.speedLevel;
+              const cost = v === 3 || v === 8 ? SPEED_COSTS[v] : 0;
+              const needPrev = v === 8 && state.speedLevel < 3;
+              const afford = state.resources.gemas >= cost;
+              return (
+                <button
+                  key={v}
+                  disabled={!owned && (needPrev || !afford)}
+                  title={owned ? undefined : needPrev ? 'Primero desbloquea la x3' : `Desbloquear x${v} para siempre: ${cost} gemas`}
+                  onClick={() => {
+                    if (!owned) dispatch({ type: 'unlockSpeed', speed: v as 3 | 8 });
+                    setSpeed(v);
+                  }}
+                  className={`rounded-lg px-2 py-1 font-bold disabled:opacity-40 ${speed === v ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}
+                >
+                  {v === 0 ? '⏸' : owned ? `x${v}` : `🔒 x${v} · 💎${cost}`}
+                </button>
+              );
+            })}
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:pb-10">{children}</main>

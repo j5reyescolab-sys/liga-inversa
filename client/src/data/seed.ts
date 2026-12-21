@@ -190,6 +190,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     resources: { gemas: 0, honor: 0 },
     nextArrival: 0,
     purchaseCounter: 0,
+    speedLevel: 1,
     pendingReward: null,
     // Solo empiezas con los bichos que ya defienden gimnasios y caminos; el resto se compra.
     creatures: structuredClone(creatures.filter((c) => c.status === 'assigned' || c.status === 'guarding')),

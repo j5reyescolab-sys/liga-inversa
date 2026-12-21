@@ -58,7 +58,7 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
 }
 
 /** Lista de criaturas libres para elegir, ordenadas por lo bien que encajan contra los aspirantes actuales. */
-export function CreaturePicker({ s, leader, onPick }: { s: GameState; leader?: Leader; onPick: (c: Creature) => void }) {
+export function CreaturePicker({ s, leader, onPick, disabled = false }: { s: GameState; leader?: Leader; onPick: (c: Creature) => void; disabled?: boolean }) {
   const specialty = leader?.specialty;
   const bonus = leader ? Math.round(specialtyBonus(leader) * 100) : 0;
   const available = s.creatures.filter((c) => c.status === 'available');
@@ -73,7 +73,7 @@ export function CreaturePicker({ s, leader, onPick }: { s: GameState; leader?: L
     <div className="space-y-2">
       <p className="text-xs text-slate-400">Ordenadas por ventaja de tipos contra los aspirantes actuales (verde = les va bien).{specialty && ` Las de tipo ${TYPE_META[specialty].label} dan +${bonus}% con este líder.`}</p>
       {rows.map(({ c, adv }) => (
-        <button key={c.id} onClick={() => onPick(c)} className="card card-hover flex w-full items-center gap-3 p-2 text-left" style={{ ['--accent' as string]: TYPE_META[c.type].color }}>
+        <button key={c.id} disabled={disabled} onClick={() => onPick(c)} className="card card-hover flex w-full items-center gap-3 p-2 text-left disabled:opacity-50" style={{ ['--accent' as string]: TYPE_META[c.type].color }}>
           <CreatureArt id={c.id} type={c.type} size={48} />
           <div className="flex-1">
             <div className="font-bold text-white">{c.name}</div>

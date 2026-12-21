@@ -37,6 +37,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  // Si la velocidad elegida no está desbloqueada (p. ej. partida nueva), vuelve a x1.
+  useEffect(() => {
+    if (speed > state.speedLevel) setSpeed(1);
+  }, [speed, state.speedLevel]);
+
   // Reloj del juego (0 = pausa).
   useEffect(() => {
     if (speed === 0 || !state.introDone) return;

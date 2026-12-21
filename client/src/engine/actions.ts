@@ -1,6 +1,6 @@
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
-import { MAX_MOVES, MAX_TEAM_SIZE, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import { MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
 import { CATALOG, newCreatureFrom } from '../data/catalog';
 import type { Feature } from '../domain/constants';
 import { isUnlocked } from '../domain/formulas';
@@ -324,5 +324,29 @@ export function changeEliteType(s: GameState, id: string, newType: CreatureType)
   e.type = newType;
   if (e.team[0]) e.team[0].type = newType;
   pushLog(s, 'mejora', `${e.name} pasa a especializarse en ${newType}. Los aspirantes tendrán que readaptarse.`);
+  return true;
+}
+
+/** Compra un bicho y lo coloca directamente en un hueco libre del equipo de un líder. */
+export function buyAndAssign(s: GameState, catalogId: string, leaderId: string): boolean {
+  if (locked(s, 'buyCreatures') || locked(s, 'teamEdit')) return false;
+  const ld = s.leaders.find((l) => l.id === leaderId);
+  if (!ld || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
+  if (!buyCreature(s, catalogId)) return false;
+  const bought = s.creatures[s.creatures.length - 1];
+  ld.creatureIds.push(bought.id);
+  bought.status = 'assigned';
+  bought.leaderId = ld.id;
+  return true;
+}
+
+/** Desbloquea para siempre una velocidad de simulación más rápida. */
+export function unlockSpeed(s: GameState, speed: 3 | 8): boolean {
+  if (s.speedLevel >= speed || (speed === 8 && s.speedLevel < 3)) return false;
+  const cost: Cost = { gemas: SPEED_COSTS[speed] };
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  s.speedLevel = speed;
+  pushLog(s, 'mejora', `Desbloqueas la velocidad x${speed}.`);
   return true;
 }
