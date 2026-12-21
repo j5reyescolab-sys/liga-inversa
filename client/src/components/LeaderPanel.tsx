@@ -1,8 +1,8 @@
 import { Portrait } from './art';
 import { ActionButton, LevelChip, ProgressBar, TypeBadge } from './ui';
-import { LEADER_STAT_META, MAX_LEADER_LEVEL, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
+import { LEADER_STAT_META, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
 import {
-  disadvantageFloor, isUnlocked, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost,
+  disadvantageFloor, isUnlocked, leaderAtMax, leaderBasePower, leaderDefense, leaderMaxLevel, leaderStatCost, leaderUpgradeCost,
   leaderXpToNext, lockText, specialtyBonus, statAtMax, typeWeight,
 } from '../domain/formulas';
 import type { Leader, LeaderStatKey } from '../domain/types';
@@ -55,7 +55,7 @@ export function LeaderPanel({ leader: l }: { leader: Leader }) {
           ))}
         </div>
         <ActionButton label={`Subir líder a nivel ${l.level + 1}`} cost={leaderUpgradeCost(l)} resources={s.resources} maxed={leaderAtMax(l)} lock={lockText(s, 'leaderLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeLeader', leaderId: l.id })} />
-        <div className="text-center text-[10px] text-slate-600">Nivel máx. del líder {MAX_LEADER_LEVEL}. Los atributos se explican debajo de cada barra.</div>
+        <div className="text-center text-[10px] text-slate-600">Nivel máx. de este líder: {leaderMaxLevel(l)}. Los atributos se explican debajo de cada barra.</div>
       </div>
     </div>
   );

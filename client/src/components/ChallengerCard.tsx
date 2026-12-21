@@ -2,7 +2,7 @@ import { Portrait } from './art';
 import { ChallengerTrack } from './ChallengerTrack';
 import { LevelChip, ProgressBar, TypeBadge } from './ui';
 import { STAGE_NAMES } from '../domain/constants';
-import { challengerPower, formatDuration, obstaclePower, typeAdvantage, winChance } from '../domain/formulas';
+import { challengerLevel, challengerPower, formatDuration, obstaclePower, typeAdvantage, winChance } from '../domain/formulas';
 import type { Challenger, ChallengerStatus, GameState } from '../domain/types';
 
 const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: string }> = {
@@ -26,7 +26,7 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
                 <Portrait look={c.look} color="#7c5cff" size={72} className="shrink-0 rounded-2xl" />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-display text-lg font-extrabold text-white">{c.name}</h3>
-                  <div className="text-xs text-slate-400">{c.title} · Dificultad <b className="text-white">{c.difficulty}</b>/10</div>
+                  <div className="text-xs text-slate-400">{c.title} · Nivel <b className="text-white">{challengerLevel(c)}</b> · Dificultad <b className="text-white">{c.difficulty}</b>/10</div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-full px-2 py-0.5 font-bold" style={{ background: `${st.color}22`, color: st.color }}>{st.icon} {st.label}</span>
                     <span className="text-slate-400">⏱ {formatDuration(c.ticksActive)}</span>

@@ -112,7 +112,6 @@ export interface ChallengerCreature {
   name: string;
   type: CreatureType;
   level: number;
-  power: number;
 }
 
 export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando' | 'adaptando' | 'cruzando';
@@ -134,6 +133,8 @@ export interface Challenger {
   defeats: number;
   /** Aspirante del tutorial: siempre gana, para que recibas tus primeras gemas. */
   fated: boolean;
+  /** Cuánto de bueno es entre los de su dificultad (0.92-1.08), fijo. */
+  skill: number;
   /** Firma de la defensa que ya estudió; si cambia, vuelve a adaptarse. */
   scoutSig: string;
   /** Último tramo del camino ya cruzado (igual a `stage` = no hay tramo pendiente). */

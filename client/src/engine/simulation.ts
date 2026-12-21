@@ -2,12 +2,12 @@
 // solo `resolveBattle` decide quién gana un encuentro.
 import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, giveUpReward, maxActiveChallengers } from '../domain/constants';
 import {
+  challengerLevel,
   challengerPower,
   currentDefenders,
   defenseAtStage,
   defenseSignature,
   guardPower,
-  leagueLevel,
   pendingGuard,
   typeAdvantage,
   winChance,
@@ -21,13 +21,6 @@ const BATTLE_TICKS = 5;
 const RECOVER_TICKS = 8;
 /** Paciencia de un aspirante: los más hábiles aguantan más derrotas. */
 const maxDefeats = (ch: Challenger) => 3 + Math.floor(ch.difficulty / 3);
-/** Cada derrota enseña algo: el equipo sube un poco. */
-const learnFromDefeat = (ch: Challenger) =>
-  ch.team.forEach((m) => {
-    m.level += 1;
-    m.power = Math.round(m.power * 1.025);
-  });
-
 export type Rng = () => number;
 
 /** Punto de extensión: aquí se enchufará el motor de combate por turnos. */
@@ -36,8 +29,8 @@ export function resolveBattle(attack: number, defense: number, rng: Rng): boolea
 }
 
 function spawnReplacement(s: GameState, rng: Rng) {
-  // Los aspirantes mejoran con cada superación, hagas lo que hagas: tu inversión tiene que ir por delante.
-  const base = Math.max(1, Math.min(8, 2 + Math.floor((leagueLevel(s) - 6) / 8) + Math.floor(s.totals.leagueBreaches / 6)));
+  // Cada pocas superaciones, los aspirantes que llegan son más hábiles (máx. dificultad 10).
+  const base = Math.max(1, Math.min(8, 2 + Math.floor(s.totals.leagueBreaches / 4)));
   const difficulty = Math.max(1, Math.min(10, base + Math.floor(rng() * 4) - 1));
   const ch = createChallenger(s, rng, difficulty);
   s.challengers.push(ch);
@@ -71,6 +64,8 @@ function rewardDefense(s: GameState, ch: Challenger) {
 
 function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed' {
   ch.ticksActive += 1;
+  const lvl = challengerLevel(ch);
+  for (const m of ch.team) m.level = lvl;
   if (ch.status === 'recuperando') {
     ch.statusTicks -= 1;
     if (ch.statusTicks <= 0) ch.status = 'avanzando';
@@ -108,8 +103,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       pushLog(s, 'avance', `${ch.name} se abre paso ante ${guard.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
     } else {
       ch.defeats += 1;
-      learnFromDefeat(ch);
-      addCreatureXp(guard, 14);
+        addCreatureXp(guard, 14);
       s.resources.honor += 1;
       pushLog(s, 'defensa', `${guard.name} frena a ${ch.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
       if (ch.defeats >= maxDefeats(ch)) {
@@ -158,10 +152,6 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     ch.stage += 1;
     ch.maxStage = Math.max(ch.maxStage, ch.stage);
     ch.status = 'avanzando';
-    ch.team.forEach((m) => {
-      m.level += 1;
-      m.power = Math.round(m.power * 1.02);
-    });
     if (ch.stage >= STAGE_COUNT) {
       s.totals.leagueBreaches += 1;
       s.totals.clearTicksTotal += ch.ticksActive;
@@ -185,7 +175,6 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   } else {
     rewardDefense(s, ch);
     ch.defeats += 1;
-    learnFromDefeat(ch);
     pushLog(s, 'defensa', `${stageName} resiste el asalto de ${ch.name}.`);
     if (ch.defeats >= maxDefeats(ch)) {
       giveUp(s, ch);

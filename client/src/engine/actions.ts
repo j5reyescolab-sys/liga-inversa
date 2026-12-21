@@ -4,7 +4,6 @@ import { MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } fr
 import { CATALOG, newCreatureFrom } from '../data/catalog';
 import type { Feature } from '../domain/constants';
 import { isUnlocked } from '../domain/formulas';
-import { MAX_LEADER_LEVEL } from '../domain/constants';
 import {
   TRAIN_CREATURE_COST,
   canAfford,
@@ -18,6 +17,8 @@ import {
   teamExpandCost,
   teamSizeOf,
   leaderAtMax,
+  leaderMaxLevel,
+  eliteMaxLevel,
   leaderStatCost,
   leaderUpgradeCost,
   leaderXpToNext,
@@ -86,12 +87,12 @@ export function fortifyGym(s: GameState, gymId: string): boolean {
 export function addLeaderXp(l: Leader, amount: number): boolean {
   let leveled = false;
   l.xp += amount;
-  while (l.level < MAX_LEADER_LEVEL && l.xp >= leaderXpToNext(l.level)) {
+  while (l.level < leaderMaxLevel(l) && l.xp >= leaderXpToNext(l.level)) {
     l.xp -= leaderXpToNext(l.level);
     l.level += 1;
     leveled = true;
   }
-  if (l.level >= MAX_LEADER_LEVEL) l.xp = 0;
+  if (l.level >= leaderMaxLevel(l)) l.xp = 0;
   return leveled;
 }
 
@@ -304,7 +305,7 @@ export function buyCreature(s: GameState, catalogId: string): boolean {
 export function upgradeElite(s: GameState, id: string): boolean {
   if (locked(s, 'gymLevel')) return false;
   const target = id === 'champion' ? s.champion : s.elite.find((e) => e.id === id);
-  if (!target) return false;
+  if (!target || target.level >= eliteMaxLevel(id)) return false;
   const cost = eliteUpgradeCost(target.level);
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);

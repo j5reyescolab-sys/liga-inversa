@@ -14,24 +14,24 @@ const passive: Bot = (s) => s;
 
 function spendCheapest(s: GameState, strategic: boolean): GameState {
   for (let i = 0; i < 20; i++) {
-    const opts: { cost: number; a: GameAction }[] = [];
+    const opts: { cost: number; a: GameAction; pri: number }[] = [];
     for (const g of s.gyms) {
-      opts.push({ cost: gymUpgradeCost(g).gemas ?? 0, a: { type: 'upgradeGym', gymId: g.id } });
-      opts.push({ cost: gymFortifyCost(g).gemas ?? 0, a: { type: 'fortifyGym', gymId: g.id } });
-      if (strategic) opts.push({ cost: teamExpandCost(g).gemas ?? 0, a: { type: 'expandGymTeam', gymId: g.id } });
+      opts.push({ pri: 0, cost: gymUpgradeCost(g).gemas ?? 0, a: { type: 'upgradeGym', gymId: g.id } });
+      opts.push({ pri: 1, cost: gymFortifyCost(g).gemas ?? 0, a: { type: 'fortifyGym', gymId: g.id } });
+      if (strategic) opts.push({ pri: 3, cost: teamExpandCost(g).gemas ?? 0, a: { type: 'expandGymTeam', gymId: g.id } });
     }
     for (const l of s.leaders) {
-      opts.push({ cost: leaderUpgradeCost(l).gemas ?? 0, a: { type: 'upgradeLeader', leaderId: l.id } });
-      for (const k of ['estrategia', 'resistencia', 'carisma'] as const) opts.push({ cost: leaderStatCost(l, k).gemas ?? 0, a: { type: 'trainLeaderStat', leaderId: l.id, stat: k } });
+      opts.push({ pri: 2, cost: leaderUpgradeCost(l).gemas ?? 0, a: { type: 'upgradeLeader', leaderId: l.id } });
+      for (const k of ['estrategia', 'resistencia', 'carisma'] as const) opts.push({ pri: 4, cost: leaderStatCost(l, k).gemas ?? 0, a: { type: 'trainLeaderStat', leaderId: l.id, stat: k } });
     }
     for (const c of s.creatures.filter((x) => x.status === 'assigned')) {
-      for (const k of ['hp', 'atk', 'def', 'spd'] as const) opts.push({ cost: statTrainCost(c, k).gemas ?? 0, a: { type: 'trainStat', creatureId: c.id, stat: k } });
+      for (const k of ['hp', 'atk', 'def', 'spd'] as const) opts.push({ pri: 5, cost: statTrainCost(c, k).gemas ?? 0, a: { type: 'trainStat', creatureId: c.id, stat: k } });
       if (strategic && c.moves.length < 3) {
         const t = CREATURE_TYPES.find((x) => !c.moves.includes(x))!;
-        opts.push({ cost: learnMoveCost(c).gemas ?? 0, a: { type: 'learnMove', creatureId: c.id, moveType: t } });
+        opts.push({ pri: 6, cost: learnMoveCost(c).gemas ?? 0, a: { type: 'learnMove', creatureId: c.id, moveType: t } });
       }
     }
-    opts.sort((x, y) => x.cost - y.cost);
+    opts.sort((x, y) => x.pri - y.pri || x.cost - y.cost);
     let did = false;
     for (const o of opts) { const n = gameReducer(s, o.a); if (n !== s) { s = n; did = true; break; } }
     if (!did) break;

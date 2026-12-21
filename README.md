@@ -34,11 +34,13 @@ El motor de combate se enchufará en `engine/simulation.ts → resolveBattle`.
 
 ## Equilibrio
 
-`npx tsx client/tools/balance.ts` simula 2 horas de juego con tres bots (pasivo, mejorador, estratega)
-y muestra cuántas veces se supera la Liga. Resultado actual (media de 6 partidas):
+Todo usa una curva de niveles común (`domain/constants.ts`): poder = 55 × nivel.
 
-| Bot | Liga superada cada 2 h |
+| Etapa | Nivel máximo |
 | --- | --- |
-| Pasivo (no hace nada) | ~9 veces |
-| Mejorador (solo sube niveles) | ~3 veces |
-| Estratega (guardianes, equipos, tipos) | ~0,5 veces |
+| Gimnasios 1 a 8 | 20, 25, 30, 35, 40, 45, 50, 55 |
+| Alto Mando 1 a 4 | empiezan en 60, 65, 70, 75 (hasta +5) |
+| Campeón | empieza en 80 (hasta 90) |
+| Aspirantes | hasta 100, según su dificultad |
+
+`npx tsx client/tools/balance.ts` simula 4 horas con tres bots (pasivo, mejorador, estratega).

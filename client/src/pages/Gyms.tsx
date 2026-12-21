@@ -15,6 +15,7 @@ import {
   gymDifficulty,
   gymFortifyCost,
   gymMultiplier,
+  gymQuality,
   gymStatus,
   isUnlocked,
   lockText,
@@ -93,11 +94,11 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <Stat icon="⚔️" label="Defensa" value={gymDefense(s, sel)} />
-                <Stat icon="📈" label="Multip." value={`x${gymMultiplier(sel).toFixed(2)}`} />
+                <Stat icon="📈" label="Fortif. bonus" value={`x${gymMultiplier(sel).toFixed(2)}`} />
                 <Stat icon="🧱" label="Fortif." value={`${sel.fortification}/${MAX_FORTIFICATION}`} />
                 <Stat icon="🛡️" label="Defensas" value={sel.defensesWon} />
                 <Stat icon="💥" label="Brechas" value={sel.breaches} />
-                <Stat icon="🏆" label="Tope nivel" value={gymMaxLevel(sel.number)} />
+                <Stat icon="👥" label="Calidad equipo" value={`x${gymQuality(s, sel).toFixed(2)}`} />
               </div>
               <LeaderPanel leader={leader} />
               <div className="card p-3">

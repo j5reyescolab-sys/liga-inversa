@@ -1,13 +1,14 @@
 import {
   MAX_FORTIFICATION,
-  MAX_LEADER_LEVEL,
+  MAX_CHALLENGER_LEVEL,
   gymMaxLevel,
   MAX_LEADER_STAT,
-  GUARD_POWER_MULT,
+  levelPower,
+  stageLevel,
   TEAM_SIZE,
   TICK_MS,
 } from './constants';
-import { FEATURE_UNLOCKS } from './constants';
+import { CHAMPION_MAX_LEVEL, ELITE_MAX_LEVELS, FEATURE_UNLOCKS } from './constants';
 import type { Feature } from './constants';
 import { matchupFactor } from './typechart';
 import type { Defender } from './typechart';
@@ -53,21 +54,46 @@ export const leaderDefense = (s: GameState, l: Leader): number =>
       ),
   );
 
-export const gymMultiplier = (g: Gym): number =>
-  1 + (g.level - 1) * 0.037 + g.fortification * 0.12;
+/** Fortificación: +2,5% de defensa por nivel (hasta +12,5%). */
+export const gymMultiplier = (g: Gym): number => 1 + g.fortification * 0.025;
 
-export const gymDefense = (s: GameState, g: Gym): number => {
+/**
+ * Calidad del equipo frente a lo esperable para el nivel del gimnasio: de x0,85 (equipo flojo)
+ * a x1,10 (equipo a la altura). El nivel manda; los bichos y el líder afinan.
+ */
+export const gymQuality = (s: GameState, g: Gym): number => {
   const leader = s.leaders.find((l) => l.id === g.leaderId);
-  return leader ? Math.round(leaderDefense(s, leader) * gymMultiplier(g)) : 0;
+  if (!leader) return 0.85;
+  const reference = 80 * g.level + 400;
+  return 0.85 + 0.25 * Math.min(1, leaderDefense(s, leader) / reference);
 };
 
-export const elitePower = (level: number): number => level * 50;
+export const gymDefense = (s: GameState, g: Gym): number => {
+  if (!s.leaders.some((l) => l.id === g.leaderId)) return 0;
+  return Math.round(levelPower(g.level) * gymMultiplier(g) * gymQuality(s, g));
+};
 
-/** El Alto Mando y el Campeón crecen con la Liga (aún no son mejorables por el jugador). */
-export const eliteLevelFor = (s: GameState, base: number): number => base + (leagueLevel(s) - 6);
+/** Alto Mando y Campeón: equipos muy bien armados (x1,05) sobre la misma curva de niveles. */
+export const elitePower = (level: number): number => Math.round(levelPower(level) * 1.05);
 
+/** El nivel de un miembro del Alto Mando o del Campeón es el que has comprado (sin efectos ocultos). */
+export const eliteLevelFor = (_s: GameState, base: number): number => base;
+
+/** Techo de nivel de cada miembro del Alto Mando (id el-N) y del Campeón. */
+export const eliteMaxLevel = (id: string): number =>
+  id === 'champion' ? CHAMPION_MAX_LEVEL : ELITE_MAX_LEVELS[Number(id.split('-')[1]) - 1] ?? 80;
+
+/** Nivel de un aspirante frente a una etapa: el de la etapa, ajustado por su dificultad (máx. 100). */
+export const aspirantLevel = (stage: number, difficulty: number): number =>
+  Math.min(MAX_CHALLENGER_LEVEL, Math.round(stageLevel(stage) * (0.70 + 0.05 * difficulty)));
+
+export const challengerLevel = (c: Challenger): number => aspirantLevel(Math.min(c.stage, 12), c.difficulty);
+
+/** Cada derrota enseña algo: +4% de poder por derrota, hasta +20%. */
 export const challengerPower = (c: Challenger): number =>
-  c.team.reduce((sum, m) => sum + m.power, 0);
+  Math.round(levelPower(challengerLevel(c)) * c.skill * (1 + Math.min(0.2, 0.04 * c.defeats)));
+
+export const leaderMaxLevel = (l: Leader): number => gymMaxLevel(Number(l.gymId.split('-')[1]));
 
 /** Defensa que enfrenta un aspirante en su etapa actual (0-7 gym, 8-11 Alto Mando, 12 Campeón). */
 export const defenseAtStage = (s: GameState, stage: number): number => {
@@ -110,7 +136,12 @@ export const pendingGuard = (s: GameState, ch: Challenger): Creature | null =>
     ? (s.creatures.find((c) => c.status === 'guarding' && c.guardSegment === ch.stage) ?? null)
     : null;
 
-export const guardPower = (c: Creature): number => creaturePower(c) * GUARD_POWER_MULT;
+/** Mini combate: algo más de la mitad de la etapa que viene, con la calidad del bicho que lo defiende. */
+export const guardPower = (c: Creature): number => {
+  const ahead = stageLevel(c.guardSegment ?? 1);
+  const q = 0.85 + 0.25 * Math.min(1, creaturePower(c) / (12 * ahead));
+  return Math.round(0.55 * levelPower(ahead) * q);
+};
 
 /** Lo que tiene delante ahora: el guardián del camino o la etapa. */
 export function currentDefenders(s: GameState, ch: Challenger): Defender[] {
@@ -142,14 +173,14 @@ export const winChance = (attack: number, defense: number): number =>
 
 /** Dificultad defensiva 1-10 aproximada según el poder del gimnasio. */
 export const gymDifficulty = (power: number): number =>
-  Math.max(1, Math.min(10, Math.round((power - 400) / 200)));
+  Math.max(1, Math.min(10, Math.round((power - 400) / 350)));
 
 // ---- Economía ------------------------------------------------------------
 
 
-export const gymUpgradeCost = (g: Gym): Cost => ({ gemas: 2 * g.level * g.level });
+export const gymUpgradeCost = (g: Gym): Cost => ({ gemas: Math.round(0.4 * g.level * g.level) });
 export const gymFortifyCost = (g: Gym): Cost => ({ gemas: 150 * (g.fortification + 1) });
-export const leaderUpgradeCost = (l: Leader): Cost => ({ gemas: 8 * l.level * l.level });
+export const leaderUpgradeCost = (l: Leader): Cost => ({ gemas: Math.round(1.0 * l.level * l.level) });
 export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ gemas: 20 + 2 * l.stats[stat] });
 export const gymTypeChangeCost = (g: Gym): Cost => ({ gemas: 60 * g.level });
 export const teamExpandCost = (g: Gym): Cost => ({ gemas: 250 * (g.teamSize - 2) });
@@ -175,7 +206,7 @@ export const lockText = (s: GameState, f: Feature): string | null => {
 
 export const gymAtMax = (g: Gym) => g.level >= gymMaxLevel(g.number);
 export const fortAtMax = (g: Gym) => g.fortification >= MAX_FORTIFICATION;
-export const leaderAtMax = (l: Leader) => l.level >= MAX_LEADER_LEVEL;
+export const leaderAtMax = (l: Leader) => l.level >= leaderMaxLevel(l);
 export const statAtMax = (l: Leader, k: LeaderStatKey) => l.stats[k] >= MAX_LEADER_STAT;
 
 // ---- Experiencia ---------------------------------------------------------

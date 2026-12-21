@@ -1,4 +1,5 @@
 import { CREATURE_TYPES } from '../domain/constants';
+import { aspirantLevel } from '../domain/formulas';
 import { rankCounters } from '../domain/typechart';
 import type { Defender } from '../domain/typechart';
 import type { Challenger, ChallengerCreature, CreatureType, GameState } from '../domain/types';
@@ -9,17 +10,13 @@ const BEASTS = ['Zarpín', 'Colmilo', 'Ratuxo', 'Pluvia', 'Ferrón', 'Lumía', '
 
 const pick = <T,>(arr: T[], rng: () => number): T => arr[Math.floor(rng() * arr.length)];
 
-/** Poder total aproximado de un aspirante según su dificultad (1-10). */
-export const challengerTargetPower = (difficulty: number) => 500 + difficulty * 380;
-
 export function createChallenger(state: GameState, rng: () => number, difficulty: number): Challenger {
   state.challengerCounter += 1;
-  const total = challengerTargetPower(difficulty);
+  const level = aspirantLevel(0, difficulty);
   const team: ChallengerCreature[] = Array.from({ length: 3 }, () => ({
     name: pick(BEASTS, rng),
     type: pick(CREATURE_TYPES, rng),
-    level: difficulty * 3 + Math.floor(rng() * 4),
-    power: Math.round((total / 3) * (0.9 + rng() * 0.2)),
+    level,
   }));
   return {
     id: `ch-${state.challengerCounter}`,
@@ -38,6 +35,7 @@ export function createChallenger(state: GameState, rng: () => number, difficulty
     scoutSig: '',
     crossed: 0,
     fated: false,
+    skill: 0.92 + rng() * 0.16,
   };
 }
 

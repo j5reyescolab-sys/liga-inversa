@@ -3,7 +3,7 @@ import { CreatureArt, Portrait } from './art';
 import { Avatar } from './Avatar';
 import { ActionButton, Drawer, LevelChip, LockNote, TypeBadge } from './ui';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
-import { eliteLevelFor, eliteTypeChangeCost, eliteUpgradeCost, elitePower, isUnlocked, lockText } from '../domain/formulas';
+import { eliteLevelFor, eliteMaxLevel, eliteTypeChangeCost, eliteUpgradeCost, elitePower, isUnlocked, lockText } from '../domain/formulas';
 import type { EliteTeamMember } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -31,7 +31,7 @@ export function EliteSection() {
   return (
     <section className="mt-8">
       <h2 className="mb-1 font-display text-xl font-extrabold text-white">👑 Alto Mando y Campeón</h2>
-      <p className="mb-3 text-sm text-slate-400">La última parte del camino. Su poder sube con el nivel de la Liga y con lo que inviertas en ellos.</p>
+      <p className="mb-3 text-sm text-slate-400">La última parte del camino. Su nivel es el que les compres: los miembros del Alto Mando empiezan entre 60 y 75, y el Campeón en 80 (hasta 90).</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {s.elite.map((e, i) => {
           const color = TYPE_META[e.type].color;
@@ -67,9 +67,9 @@ export function EliteSection() {
                 <div className="mt-1 flex gap-2"><TypeBadge type={member.type} /><LevelChip level={eliteLevelFor(s, member.level)} color={TYPE_META[member.type].color} /></div>
               </div>
             </div>
-            <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, member.level))}</b> <span className="text-xs text-slate-500">(nivel base {member.level} + efecto de la Liga)</span></div>
+            <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, member.level))}</b> <span className="text-xs text-slate-500">· nivel {member.level}/{eliteMaxLevel(member.id)}</span></div>
             <TeamRow team={member.team} prefix={member.id} />
-            <ActionButton label={`Subir a nivel ${member.level + 1}`} cost={eliteUpgradeCost(member.level)} resources={s.resources} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: member.id })} />
+            <ActionButton label={`Subir a nivel ${member.level + 1}`} cost={eliteUpgradeCost(member.level)} resources={s.resources} maxed={member.level >= eliteMaxLevel(member.id)} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: member.id })} />
             <div>
               <div className="mb-1 text-xs font-bold text-slate-300">Cambiar de tipo · 💎 {eliteTypeChangeCost(member.level).gemas}</div>
               {!isUnlocked(s, 'gymType') && <LockNote text={lockText(s, 'gymType') ?? ''} />}
@@ -93,9 +93,9 @@ export function EliteSection() {
                 <div className="mt-1"><LevelChip level={eliteLevelFor(s, s.champion.level)} /></div>
               </div>
             </div>
-            <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, s.champion.level))}</b> <span className="text-xs text-slate-500">(nivel base {s.champion.level} + efecto de la Liga)</span></div>
+            <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, s.champion.level))}</b> <span className="text-xs text-slate-500">· nivel {s.champion.level}/{eliteMaxLevel('champion')}</span></div>
             <TeamRow team={s.champion.team} prefix="champ" />
-            <ActionButton label={`Subir a nivel ${s.champion.level + 1}`} cost={eliteUpgradeCost(s.champion.level)} resources={s.resources} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: 'champion' })} />
+            <ActionButton label={`Subir a nivel ${s.champion.level + 1}`} cost={eliteUpgradeCost(s.champion.level)} resources={s.resources} maxed={s.champion.level >= eliteMaxLevel('champion')} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: 'champion' })} />
             <p className="text-xs text-slate-500">El aspecto de tu Campeón se cambia desde la tarjeta con tu nombre, en el menú.</p>
           </div>
         )}

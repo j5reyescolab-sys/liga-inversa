@@ -91,17 +91,17 @@ interface LeaderSeed {
 }
 
 const leaderSeeds: LeaderSeed[] = [
-  { name: 'Selva Armonte', title: 'Guardiana del Bosque', gym: 'Bosque Vivo', type: 'planta', level: 10, xp: 90, stats: [28, 30, 26], team: [1, 2], look: L(1, 130, 0) },
-  { name: 'Kaela Ardent', title: 'Maestra de la Forja', gym: 'Forja Carmesí', type: 'fuego', level: 12, xp: 120, stats: [30, 32, 30], team: [4, 5], look: L(2, 15, 1) },
-  { name: 'Nereo Alba', title: 'Capitán de Arrecife', gym: 'Arrecife Profundo', type: 'agua', level: 14, xp: 60, stats: [34, 32, 36], team: [7, 8], look: L(0, 200, 2) },
-  { name: 'Volta Ruiz', title: 'Ingeniera del Rayo', gym: 'Central Relámpago', type: 'electrico', level: 16, xp: 150, stats: [38, 34, 34], team: [10, 11], look: L(3, 52, 3) },
-  { name: 'Petra Basalto', title: 'Escaladora de Cumbres', gym: 'Cumbre Férrea', type: 'roca', level: 18, xp: 100, stats: [36, 44, 36], team: [13, 14], look: L(2, 30, 0) },
-  { name: 'Noctis Vael', title: 'Vigía de la Cripta', gym: 'Cripta Umbría', type: 'fantasma', level: 20, xp: 180, stats: [46, 38, 40], team: [16, 17], look: L(1, 265, 1) },
-  { name: 'Glacia Norden', title: 'Reina del Hielo', gym: 'Palacio Escarcha', type: 'hielo', level: 23, xp: 200, stats: [48, 42, 46], team: [19, 20], look: L(0, 190, 2) },
-  { name: 'Zéfiro Alcón', title: 'Señor de los Vientos', gym: 'Atalaya Celeste', type: 'volador', level: 26, xp: 240, stats: [52, 46, 50], team: [22, 23], look: L(3, 170, 3) },
+  { name: 'Selva Armonte', title: 'Guardiana del Bosque', gym: 'Bosque Vivo', type: 'planta', level: 12, xp: 90, stats: [28, 30, 26], team: [1, 2], look: L(1, 130, 0) },
+  { name: 'Kaela Ardent', title: 'Maestra de la Forja', gym: 'Forja Carmesí', type: 'fuego', level: 14, xp: 120, stats: [30, 32, 30], team: [4, 5], look: L(2, 15, 1) },
+  { name: 'Nereo Alba', title: 'Capitán de Arrecife', gym: 'Arrecife Profundo', type: 'agua', level: 17, xp: 60, stats: [34, 32, 36], team: [7, 8], look: L(0, 200, 2) },
+  { name: 'Volta Ruiz', title: 'Ingeniera del Rayo', gym: 'Central Relámpago', type: 'electrico', level: 19, xp: 150, stats: [38, 34, 34], team: [10, 11], look: L(3, 52, 3) },
+  { name: 'Petra Basalto', title: 'Escaladora de Cumbres', gym: 'Cumbre Férrea', type: 'roca', level: 22, xp: 100, stats: [36, 44, 36], team: [13, 14], look: L(2, 30, 0) },
+  { name: 'Noctis Vael', title: 'Vigía de la Cripta', gym: 'Cripta Umbría', type: 'fantasma', level: 24, xp: 180, stats: [46, 38, 40], team: [16, 17], look: L(1, 265, 1) },
+  { name: 'Glacia Norden', title: 'Reina del Hielo', gym: 'Palacio Escarcha', type: 'hielo', level: 27, xp: 200, stats: [48, 42, 46], team: [19, 20], look: L(0, 190, 2) },
+  { name: 'Zéfiro Alcón', title: 'Señor de los Vientos', gym: 'Atalaya Celeste', type: 'volador', level: 29, xp: 240, stats: [52, 46, 50], team: [22, 23], look: L(3, 170, 3) },
 ];
 
-const gymLevels = [8, 10, 12, 14, 16, 18, 20, 22];
+const gymLevels = [10, 12, 15, 17, 20, 22, 25, 27];
 const gymForts = [0, 1, 1, 1, 2, 2, 2, 3];
 
 const leaders: Leader[] = leaderSeeds.map((s, i) => ({
@@ -156,24 +156,24 @@ const team = (rows: [string, CreatureType, number][]) =>
   rows.map(([name, type, level]) => ({ name, type, level }));
 
 const elite: EliteMember[] = [
-  { id: 'el-1', name: 'Morgana Cinereo', title: 'Alto Mando · Cenizas', type: 'fuego', level: 42, look: L(2, 5, 1), team: team([['Fénix Cenizo', 'fuego', 42], ['Brasagón', 'fuego', 41], ['Humaréa', 'fantasma', 40]]) },
-  { id: 'el-2', name: 'Abel Tormenta', title: 'Alto Mando · Mareas', type: 'agua', level: 44, look: L(0, 210, 0), team: team([['Leviatán Menor', 'agua', 44], ['Rayamar', 'electrico', 42], ['Coralón', 'roca', 41]]) },
-  { id: 'el-3', name: 'Isolda Ventisca', title: 'Alto Mando · Escarcha', type: 'hielo', level: 46, look: L(1, 195, 2), team: team([['Cristalis', 'hielo', 46], ['Aurisca', 'volador', 44], ['Yermo Blanco', 'roca', 43]]) },
-  { id: 'el-4', name: 'Dorian Eclipse', title: 'Alto Mando · Sombras', type: 'fantasma', level: 48, look: L(3, 275, 3), team: team([['Penumbrax', 'fantasma', 48], ['Sudario', 'fantasma', 46], ['Réquiem Alado', 'volador', 45]]) },
+  { id: 'el-1', name: 'Morgana Cinereo', title: 'Alto Mando · Cenizas', type: 'fuego', level: 60, look: L(2, 5, 1), team: team([['Fénix Cenizo', 'fuego', 60], ['Brasagón', 'fuego', 58], ['Humaréa', 'fantasma', 57]]) },
+  { id: 'el-2', name: 'Abel Tormenta', title: 'Alto Mando · Mareas', type: 'agua', level: 65, look: L(0, 210, 0), team: team([['Leviatán Menor', 'agua', 65], ['Rayamar', 'electrico', 63], ['Coralón', 'roca', 62]]) },
+  { id: 'el-3', name: 'Isolda Ventisca', title: 'Alto Mando · Escarcha', type: 'hielo', level: 70, look: L(1, 195, 2), team: team([['Cristalis', 'hielo', 70], ['Aurisca', 'volador', 68], ['Yermo Blanco', 'roca', 67]]) },
+  { id: 'el-4', name: 'Dorian Eclipse', title: 'Alto Mando · Sombras', type: 'fantasma', level: 75, look: L(3, 275, 3), team: team([['Penumbrax', 'fantasma', 75], ['Sudario', 'fantasma', 73], ['Réquiem Alado', 'volador', 72]]) },
 ];
 
 const champion: Champion = {
   name: 'Tú, el Campeón',
   title: 'Campeón de la Liga',
-  level: 55,
+  level: 80,
   xp: 0,
   team: team([
-    ['Solarion', 'fuego', 56],
-    ['Leviatán Alba', 'agua', 55],
-    ['Titán Roble', 'planta', 55],
-    ['Tempestra', 'volador', 54],
-    ['Eclipsa', 'fantasma', 54],
-    ['Cristalix', 'hielo', 53],
+    ['Solarion', 'fuego', 82],
+    ['Leviatán Alba', 'agua', 80],
+    ['Titán Roble', 'planta', 80],
+    ['Tempestra', 'volador', 79],
+    ['Eclipsa', 'fantasma', 79],
+    ['Cristalix', 'hielo', 78],
   ]),
 };
 

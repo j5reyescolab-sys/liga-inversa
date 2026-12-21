@@ -17,8 +17,8 @@ export const CROSS_TICKS = 3;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v9';
-export const SAVE_VERSION = 9;
+export const SAVE_KEY = 'liga-inversa:save:v10';
+export const SAVE_VERSION = 10;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;
@@ -91,7 +91,7 @@ export const SPEED_COSTS: Record<3 | 8, number> = { 3: 250, 8: 900 };
 export const clearReward = (minutes: number, difficulty: number): number =>
   Math.round((300 + 60 * minutes) * (0.6 + 0.2 * difficulty));
 export const giveUpReward = (stage: number, difficulty: number): number =>
-  Math.round((10 + 5 * stage) * (0.6 + 0.2 * difficulty));
+  Math.round((15 + 10 * stage) * (0.6 + 0.2 * difficulty));
 
 export type Feature =
   | 'buyCreatures'
@@ -122,3 +122,15 @@ export const FEATURE_UNLOCKS: Record<Feature, { clears: number; label: string }>
   teamExpand: { clears: 5, label: 'Ampliar el equipo con más huecos' },
   gymType: { clears: 6, label: 'Cambiar el tipo de un gimnasio' },
 };
+
+// ---- Escala de niveles ----------------------------------------------------------
+/** Nivel máximo de cada etapa: gimnasios 20-55, Alto Mando 60-75, Campeón 80. */
+export const STAGE_LEVELS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
+export const stageLevel = (stage: number): number => STAGE_LEVELS[Math.max(0, Math.min(12, stage))];
+/** Techo al que se puede subir cada miembro del Alto Mando (+5) y el Campeón. */
+export const ELITE_MAX_LEVELS = [65, 70, 75, 80];
+export const CHAMPION_MAX_LEVEL = 90;
+export const MAX_CHALLENGER_LEVEL = 100;
+/** Poder base por nivel: la misma curva para todos. */
+export const POWER_PER_LEVEL = 55;
+export const levelPower = (level: number): number => POWER_PER_LEVEL * level;
