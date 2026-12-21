@@ -20,8 +20,9 @@ import {
   leaderXpToNext,
   statAtMax,
 } from '../domain/formulas';
+import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, statTrainCost } from '../domain/formulas';
 import type { AvatarConfig } from '../domain/avatar';
-import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey } from '../domain/types';
+import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey, Stats } from '../domain/types';
 import { pushLog } from './log';
 
 const pay = (s: GameState, cost: Cost) => {
@@ -238,5 +239,16 @@ export function swapCreature(s: GameState, outId: string, inId: string): boolean
   out.status = 'available';
   out.leaderId = null;
   pushLog(s, 'mejora', `${inn.name} releva a ${out.name} en el equipo de ${ld.name}.`);
+  return true;
+}
+
+/** Entrena una estadística concreta de una criatura pagando esencia. */
+export function trainStat(s: GameState, creatureId: string, stat: keyof Stats): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.stats[stat] >= MAX_CREATURE_STAT) return false;
+  const cost = statTrainCost(c, stat);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  c.stats[stat] = Math.min(MAX_CREATURE_STAT, c.stats[stat] + STAT_TRAIN_GAIN[stat]);
   return true;
 }

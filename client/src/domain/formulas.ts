@@ -26,19 +26,27 @@ export const creaturePower = (c: Creature): number =>
   Math.round((c.stats.hp / 3 + c.stats.atk + c.stats.def + c.stats.spd / 2) * (1 + c.level * 0.08));
 
 export const leaderBasePower = (l: Leader): number =>
-  Math.round(l.level * 6 + (l.stats.estrategia + l.stats.resistencia + l.stats.carisma) * 1.5);
+  Math.round(l.level * 6 + (l.stats.estrategia + l.stats.resistencia + l.stats.carisma) * 0.75);
+
+// ---- Atributos del líder: cada uno hace algo distinto ---------------------------
+/** Carisma: bono de las criaturas de su tipo (30 puntos = +20%). */
+export const specialtyBonus = (l: Leader): number => 0.08 + l.stats.carisma * 0.004;
+/** Estrategia: cuánto pesa a su favor el emparejamiento de tipos (0-1). */
+export const typeWeight = (l: Leader | null): number => (l ? 0.4 + l.stats.estrategia * 0.005 : 0.5);
+/** Resistencia: lo bajo que puede caer la defensa cuando los tipos van en su contra. */
+export const disadvantageFloor = (l: Leader | null): number => (l ? Math.min(1, 0.6 + l.stats.resistencia * 0.004) : 0.65);
 
 export const leaderCreatures = (s: GameState, l: Leader): Creature[] =>
   l.creatureIds
     .map((id) => s.creatures.find((c) => c.id === id))
     .filter((c): c is Creature => !!c);
 
-/** Poder defensivo del líder: él mismo + su equipo (con +20% si coincide la especialidad). */
+/** Poder defensivo del líder: él mismo + su equipo (con el bono de carisma si coincide la especialidad). */
 export const leaderDefense = (s: GameState, l: Leader): number =>
   Math.round(
     leaderBasePower(l) +
       leaderCreatures(s, l).reduce(
-        (sum, c) => sum + creaturePower(c) * (c.type === l.specialty ? 1.2 : 1),
+        (sum, c) => sum + creaturePower(c) * (c.type === l.specialty ? 1 + specialtyBonus(l) : 1),
         0,
       ),
   );
@@ -113,10 +121,18 @@ export const obstaclePower = (s: GameState, ch: Challenger): number => {
   return g ? guardPower(g) : defenseAtStage(s, Math.min(ch.stage, 12));
 };
 
+/** Líder que defiende la etapa actual del aspirante (solo los 8 gimnasios, sin guardián por medio). */
+const stageLeader = (s: GameState, ch: Challenger): Leader | null => {
+  if (pendingGuard(s, ch) || ch.stage > 7) return null;
+  const gym = s.gyms.find((g) => g.number === ch.stage + 1);
+  return s.leaders.find((l) => l.id === gym?.leaderId) ?? null;
+};
+
 export const typeAdvantage = (s: GameState, ch: Challenger): number => {
   const f = matchupFactor(ch.team.map((m) => m.type), currentDefenders(s, ch));
-  // El emparejamiento de tipos pesa, pero sin anular lo que cuestan las mejoras.
-  return Math.max(0.65, Math.min(1.6, 1 + 0.5 * (f - 1)));
+  const leader = stageLeader(s, ch);
+  // Estrategia decide cuánto pesan los tipos; resistencia, lo que duele una desventaja.
+  return Math.max(disadvantageFloor(leader), Math.min(1.6, 1 + typeWeight(leader) * (f - 1)));
 };
 
 export const winChance = (attack: number, defense: number): number =>
@@ -144,6 +160,9 @@ export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({
 });
 export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 300 * g.level, esencia: 60 });
 export const teamExpandCost = (g: Gym): Cost => ({ oro: 300 * (g.teamSize - 2), esencia: 25 * (g.teamSize - 2) });
+export const MAX_CREATURE_STAT = 160;
+export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ esencia: 10 + Math.floor(c.stats[k] / 6) });
+export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 2, def: 2, spd: 2 };
 export const learnMoveCost = (c: Creature): Cost => ({ esencia: 25 + 10 * (c.moves.length - 1) });
 export const TRAIN_CREATURE_COST: Cost = { esencia: 10 };
 

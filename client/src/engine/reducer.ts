@@ -9,6 +9,7 @@ import {
   placeGuard,
   setProfile,
   swapCreature,
+  trainStat,
   removeGuard,
   fortifyGym,
   trainCreature,
@@ -31,6 +32,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'swapCreature':
       ok = swapCreature(s, action.outId, action.inId);
+      break;
+    case 'trainStat':
+      ok = trainStat(s, action.creatureId, action.stat);
       break;
     case 'unassign':
       ok = unassignCreature(s, action.creatureId);

@@ -1,6 +1,7 @@
 import { TRAINING_TICKS, TYPE_META } from '../domain/constants';
-import { creaturePower, creatureXpToNext, teamSizeOf } from '../domain/formulas';
-import type { Creature, GameState, Leader } from '../domain/types';
+import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, creaturePower, creatureXpToNext, statTrainCost, teamSizeOf } from '../domain/formulas';
+import type { Dispatch } from 'react';
+import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 import { CreatureArt } from './art';
 import { LevelChip, ProgressBar, RarityBadge, TypeBadge } from './ui';
 
@@ -60,24 +61,35 @@ export function CreatureCard({
   );
 }
 
-export function StatGrid({ c }: { c: Creature }) {
-  const rows: [string, number, string][] = [
-    ['❤️ Vida', c.stats.hp, '#f87171'],
-    ['⚔️ Ataque', c.stats.atk, '#fb923c'],
-    ['🛡️ Defensa', c.stats.def, '#60a5fa'],
-    ['💨 Velocidad', c.stats.spd, '#4ade80'],
+export function StatGrid({ c, s, dispatch }: { c: Creature; s?: GameState; dispatch?: Dispatch<GameAction> }) {
+  const rows: [string, number, string, keyof Creature['stats']][] = [
+    ['❤️ Vida', c.stats.hp, '#f87171', 'hp'],
+    ['⚔️ Ataque', c.stats.atk, '#fb923c', 'atk'],
+    ['🛡️ Defensa', c.stats.def, '#60a5fa', 'def'],
+    ['💨 Velocidad', c.stats.spd, '#4ade80', 'spd'],
   ];
   return (
     <div className="space-y-2">
-      {rows.map(([l, v, col]) => (
-        <div key={l}>
-          <div className="mb-0.5 flex justify-between text-xs text-slate-300">
-            <span>{l}</span>
-            <b>{v}</b>
+      {rows.map(([l, v, col, key]) => {
+        const cost = statTrainCost(c, key);
+        const can = !!s && v < MAX_CREATURE_STAT && (cost.esencia ?? 0) <= s.resources.esencia;
+        return (
+          <div key={l}>
+            <div className="mb-0.5 flex items-center justify-between text-xs text-slate-300">
+              <span>{l}</span>
+              <span className="flex items-center gap-2">
+                <b>{v}</b>
+                {dispatch && s && (
+                  <button title={`Entrenar +${STAT_TRAIN_GAIN[key]}`} disabled={!can} onClick={() => dispatch({ type: 'trainStat', creatureId: c.id, stat: key })} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold hover:bg-white/20 disabled:opacity-35">
+                    +{STAT_TRAIN_GAIN[key]} · 💎 {cost.esencia}
+                  </button>
+                )}
+              </span>
+            </div>
+            <ProgressBar value={v} max={MAX_CREATURE_STAT} color={col} height={6} />
           </div>
-          <ProgressBar value={v} max={110} color={col} height={6} />
-        </div>
-      ))}
+        );
+      })}
       <div className="text-right text-xs text-slate-400">
         Poder: <b className="text-amber-300">{creaturePower(c)}</b>
       </div>

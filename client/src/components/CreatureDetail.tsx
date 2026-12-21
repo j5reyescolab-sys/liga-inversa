@@ -3,9 +3,9 @@ import { CreatureArt } from './art';
 import { StatGrid, StatusPill } from './creature';
 import { CostLabel, LevelChip, ProgressBar, RarityBadge, TypeBadge } from './ui';
 import { CREATURE_TYPES, MAX_MOVES, TYPE_META } from '../domain/constants';
-import { creaturePower, creatureXpToNext, learnMoveCost } from '../domain/formulas';
+import { creaturePower, creatureXpToNext, learnMoveCost, specialtyBonus } from '../domain/formulas';
 import { ratioVs } from '../domain/typechart';
-import type { Creature, GameAction, GameState } from '../domain/types';
+import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 
 /** Ficha de una criatura: datos, estadísticas y editor de ataques. Las acciones van como children. */
 export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; s: GameState; dispatch: Dispatch<GameAction>; children?: React.ReactNode }) {
@@ -23,7 +23,7 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
         <div className="mt-2"><StatusPill c={c} s={s} /></div>
       </div>
       <ProgressBar value={c.xp} max={creatureXpToNext(c.level)} color={color} label={<><span>Experiencia</span><span>{c.xp}/{creatureXpToNext(c.level)}</span></>} />
-      <StatGrid c={c} />
+      <StatGrid c={c} s={s} dispatch={dispatch} />
 
       <div className="card space-y-2 p-3">
         <div className="font-display text-sm font-extrabold text-white">⚔️ Ataques ({c.moves.length}/{MAX_MOVES})</div>
@@ -56,7 +56,9 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
 }
 
 /** Lista de criaturas libres para elegir, ordenadas por lo bien que encajan contra los aspirantes actuales. */
-export function CreaturePicker({ s, specialty, onPick }: { s: GameState; specialty?: Creature['type']; onPick: (c: Creature) => void }) {
+export function CreaturePicker({ s, leader, onPick }: { s: GameState; leader?: Leader; onPick: (c: Creature) => void }) {
+  const specialty = leader?.specialty;
+  const bonus = leader ? Math.round(specialtyBonus(leader) * 100) : 0;
   const available = s.creatures.filter((c) => c.status === 'available');
   const rows = available
     .map((c) => {
@@ -67,7 +69,7 @@ export function CreaturePicker({ s, specialty, onPick }: { s: GameState; special
     .sort((a, b) => b.adv - a.adv);
   return (
     <div className="space-y-2">
-      <p className="text-xs text-slate-400">Ordenadas por ventaja de tipos contra los aspirantes actuales (verde = les va bien).{specialty && ` Las de tipo ${TYPE_META[specialty].label} dan +20%.`}</p>
+      <p className="text-xs text-slate-400">Ordenadas por ventaja de tipos contra los aspirantes actuales (verde = les va bien).{specialty && ` Las de tipo ${TYPE_META[specialty].label} dan +${bonus}% con este líder.`}</p>
       {rows.map(({ c, adv }) => (
         <button key={c.id} onClick={() => onPick(c)} className="card card-hover flex w-full items-center gap-3 p-2 text-left" style={{ ['--accent' as string]: TYPE_META[c.type].color }}>
           <CreatureArt id={c.id} type={c.type} size={48} />
@@ -76,7 +78,7 @@ export function CreaturePicker({ s, specialty, onPick }: { s: GameState; special
             <div className="text-xs text-slate-400">Nv. {c.level} · Poder {creaturePower(c)} · {c.moves.map((m) => TYPE_META[m].icon).join(' ')}</div>
           </div>
           <TypeBadge type={c.type} />
-          {specialty === c.type && <b className="text-[10px] text-emerald-400">+20%</b>}
+          {specialty === c.type && <b className="text-[10px] text-emerald-400">+{bonus}%</b>}
           <b className="w-12 text-right text-sm" style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
         </button>
       ))}

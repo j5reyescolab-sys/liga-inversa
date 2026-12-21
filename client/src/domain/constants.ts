@@ -57,9 +57,9 @@ export const RARITY_META: Record<Rarity, { label: string; color: string; stars: 
 };
 
 export const LEADER_STAT_META: Record<LeaderStatKey, { label: string; icon: string; hint: string }> = {
-  estrategia: { label: 'Estrategia', icon: '🧠', hint: 'Coordinación del equipo defensivo' },
-  resistencia: { label: 'Resistencia', icon: '🛡️', hint: 'Aguante ante asaltos prolongados' },
-  carisma: { label: 'Carisma', icon: '✨', hint: 'Moral y sinergia con las criaturas' },
+  estrategia: { label: 'Estrategia', icon: '🧠', hint: 'Cuánto pesa a tu favor la ventaja de tipos' },
+  resistencia: { label: 'Resistencia', icon: '🛡️', hint: 'Cuánto duele que el aspirante tenga ventaja de tipos' },
+  carisma: { label: 'Carisma', icon: '✨', hint: 'Bono de las criaturas de su propio tipo' },
 };
 
 export const STAGE_NAMES = [

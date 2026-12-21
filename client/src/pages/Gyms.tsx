@@ -156,7 +156,7 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
             <p className="mb-3 text-sm text-slate-400">Equipo de {selLeader.name}: {selLeader.creatureIds.length}/{sel.teamSize} huecos.</p>
             <CreaturePicker
               s={s}
-              specialty={selLeader.specialty}
+              leader={selLeader}
               onPick={(c) => {
                 if (picker.mode === 'add') {
                   dispatch({ type: 'assign', creatureId: c.id, leaderId: selLeader.id });

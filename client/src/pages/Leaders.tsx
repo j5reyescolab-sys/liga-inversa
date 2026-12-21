@@ -3,7 +3,7 @@ import { Portrait, CreatureArt } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { ActionButton, Drawer, LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
 import { LEADER_STAT_META, MAX_LEADER_LEVEL, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
-import { teamSizeOf, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
+import { disadvantageFloor, specialtyBonus, typeWeight, teamSizeOf, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
 import type { LeaderStatKey } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -15,7 +15,7 @@ export function Leaders() {
 
   return (
     <div>
-      <SectionTitle icon="🎖️" title="Líderes de gimnasio" subtitle="Sube su nivel, entrena sus atributos y arma su equipo defensivo. Las criaturas de su especialidad rinden un 20% más." />
+      <SectionTitle icon="🎖️" title="Líderes de gimnasio" subtitle="El nivel del líder da fuerza base (y sube solo al defender). Sus tres atributos hacen cosas distintas: Estrategia hace que los tipos te favorezcan más, Resistencia suaviza las desventajas de tipos y Carisma potencia a las criaturas de su propio tipo." />
       <div className="grid gap-4 lg:grid-cols-2">
         {s.leaders.map((l) => {
           const color = TYPE_META[l.specialty].color;
@@ -48,6 +48,11 @@ export function Leaders() {
                     <div key={k} className="rounded-xl bg-black/25 p-2" title={LEADER_STAT_META[k].hint}>
                       <div className="flex justify-between text-[11px] text-slate-300"><span>{LEADER_STAT_META[k].icon} {LEADER_STAT_META[k].label}</span><b>{l.stats[k]}</b></div>
                       <ProgressBar value={l.stats[k]} max={MAX_LEADER_STAT} color={color} height={4} />
+                      <div className="mt-1 text-[10px] leading-tight text-slate-400">
+                        {k === 'estrategia' && `Tipos pesan ${Math.round(typeWeight(l) * 100)}% a tu favor`}
+                        {k === 'resistencia' && `Desventaja de tipos: mín. ×${disadvantageFloor(l).toFixed(2)}`}
+                        {k === 'carisma' && `Criaturas de ${TYPE_META[l.specialty].label}: +${Math.round(specialtyBonus(l) * 100)}%`}
+                      </div>
                       <button
                         className="btn btn-ghost mt-1.5 w-full !px-1 !py-1 text-[11px]"
                         disabled={statAtMax(l, k) || (leaderStatCost(l, k).esencia ?? 0) > s.resources.esencia}
@@ -70,7 +75,7 @@ export function Leaders() {
         {pickLeader && (
           <div>
             <h2 className="font-display text-xl font-extrabold text-white">Asignar a {pickLeader.name}</h2>
-            <p className="mb-3 text-sm text-slate-400">Criaturas disponibles ({available.length}). Las de tipo {TYPE_META[pickLeader.specialty].label} dan +20%.</p>
+            <p className="mb-3 text-sm text-slate-400">Criaturas disponibles ({available.length}). Las de tipo {TYPE_META[pickLeader.specialty].label} dan +{Math.round(specialtyBonus(pickLeader) * 100)}% con este líder.</p>
             <div className="space-y-2">
               {available.map((c) => (
                 <button

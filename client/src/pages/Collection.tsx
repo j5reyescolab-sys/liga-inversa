@@ -3,7 +3,7 @@ import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
 import { ActionButton, Drawer, SectionTitle } from '../components/ui';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
-import { TRAIN_CREATURE_COST, teamSizeOf } from '../domain/formulas';
+import { TRAIN_CREATURE_COST, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -63,7 +63,7 @@ export function Collection() {
                           className="flex w-full items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left text-sm enabled:hover:bg-white/10 disabled:opacity-40"
                         >
                           <span className="text-white">{TYPE_META[l.specialty].icon} {l.name}</span>
-                          <span className="text-xs text-slate-400">{match && <b className="mr-2 text-emerald-400">+20% afín</b>}{l.creatureIds.length}/{size}</span>
+                          <span className="text-xs text-slate-400">{match && <b className="mr-2 text-emerald-400">+{Math.round(specialtyBonus(l) * 100)}% afín</b>}{l.creatureIds.length}/{size}</span>
                         </button>
                       );
                     })}
