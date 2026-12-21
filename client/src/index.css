@@ -74,3 +74,6 @@ body {
 .anim-lunge-left { animation: lungeLeft .5s ease; }
 .anim-damage { animation: damage .6s ease both; }
 .anim-faint { animation: faint .5s .25s ease both; }
+
+.map-town { transition: filter .15s; }
+.map-town:hover { filter: brightness(1.12) drop-shadow(0 0 8px rgba(255,255,255,.7)); }
