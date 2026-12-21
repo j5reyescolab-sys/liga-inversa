@@ -46,6 +46,16 @@ export function TypeBadge({ type }: { type: CreatureType }) {
   );
 }
 
+/** Uno o dos tipos de un bicho. */
+export function TypeBadges({ type, type2 }: { type: CreatureType; type2?: CreatureType }) {
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-1">
+      <TypeBadge type={type} />
+      {type2 && <TypeBadge type={type2} />}
+    </span>
+  );
+}
+
 export function RarityBadge({ rarity }: { rarity: Rarity }) {
   const m = RARITY_META[rarity];
   return (

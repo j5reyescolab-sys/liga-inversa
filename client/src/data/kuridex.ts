@@ -5,6 +5,8 @@ export interface KurimonRow {
   no: number;
   name: string;
   type: CreatureType;
+  /** Segundo tipo: la primera forma de cada familia nunca lo tiene; las evoluciones, a veces. */
+  type2?: CreatureType;
   rarity: Rarity;
 }
 
@@ -34,7 +36,7 @@ const TABLE = `
 048 Polillín bicho C|049 Noctaria bicho P
 050 Topín tierra C|051 Topalor tierra P
 052 Gatín normal C|053 Felinaria normal C
-054 Patín agua C|055 Psipatín psiquico C
+054 Patín agua C|055 Psipatín agua C
 056 Monín lucha C|057 Puñalor lucha C
 058 Perrín fuego C|059 Canbrasor fuego C
 060 Renacuín agua C|061 Renalor agua P|062 Puñagua agua R
@@ -60,12 +62,21 @@ const TABLE = `
 100 Primordior dragon L
 `;
 
+const SECOND: Record<number, CreatureType> = {
+  5: 'roca', 6: 'dragon', 8: 'hada', 9: 'hielo', 12: 'hada', 15: 'veneno', 17: 'normal', 22: 'lucha', 24: 'psiquico',
+  28: 'roca', 30: 'roca', 31: 'roca', 34: 'lucha', 36: 'psiquico', 38: 'siniestro', 40: 'hada', 42: 'volador',
+  44: 'hada', 45: 'veneno', 47: 'planta', 49: 'siniestro', 51: 'roca', 53: 'hada', 55: 'psiquico', 57: 'roca',
+  62: 'lucha', 68: 'roca', 70: 'veneno', 71: 'veneno', 73: 'veneno', 76: 'planta', 78: 'hada', 80: 'tierra',
+  82: 'electrico', 83: 'planta', 85: 'dragon', 87: 'agua', 89: 'roca', 91: 'hielo', 93: 'veneno', 94: 'siniestro',
+  95: 'dragon', 96: 'volador', 97: 'volador', 98: 'volador', 99: 'psiquico', 100: 'hada',
+};
+
 export const KURIDEX: KurimonRow[] = TABLE.split(/[|\n]/)
   .map((s) => s.trim())
   .filter(Boolean)
   .map((s) => {
     const [no, name, type, r] = s.split(' ');
-    return { no: Number(no), name, type: type as CreatureType, rarity: R[r] };
+    return { no: Number(no), name, type: type as CreatureType, type2: SECOND[Number(no)], rarity: R[r] };
   });
 
 /** Familias evolutivas, tal como salen en las láminas (cada lista va de la forma básica a la final). */

@@ -6,7 +6,8 @@ export type Side = 'asp' | 'lg';
 
 export interface Fighter {
   name: string;
-  type: CreatureType;
+  /** Uno o dos tipos. */
+  types: CreatureType[];
   moves: CreatureType[];
   level: number;
   hp: number;
@@ -29,6 +30,7 @@ export interface BattleEvent {
 export interface TeamLine {
   name: string;
   type: CreatureType;
+  type2?: CreatureType;
   level: number;
 }
 
@@ -66,8 +68,8 @@ const MAX_EVENTS = 80;
 function bestMove(a: Fighter, d: Fighter): { type: CreatureType; eff: number } {
   let best = { type: a.moves[0], eff: -1 };
   for (const m of a.moves) {
-    const eff = typeMult(m, d.type);
-    if (eff > best.eff || (eff === best.eff && m === a.type)) best = { type: m, eff };
+    const eff = typeMult(m, d.types);
+    if (eff > best.eff || (eff === best.eff && a.types.includes(m))) best = { type: m, eff };
   }
   return best;
 }
@@ -100,8 +102,8 @@ function hit(
   let eff = move.eff;
   // Resistencia del líder: aguanta mejor los golpes súper eficaces.
   if (side === 'asp' && eff > 1) eff = 1 + (eff - 1) * (1 - rules.lgResist);
-  let stab = move.type === a.type ? 1.2 : 1;
-  if (side === 'lg' && rules.lgSpecialty.type === a.type && move.type === a.type) stab += rules.lgSpecialty.bonus;
+  let stab = a.types.includes(move.type) ? 1.2 : 1;
+  if (side === 'lg' && rules.lgSpecialty.type && a.types.includes(rules.lgSpecialty.type) && a.types.includes(move.type)) stab += rules.lgSpecialty.bonus;
   const base = (0.4 * a.level + 2) * 60 * (a.atk / Math.max(1, d.def)) / 50 + 2;
   const dmg = eff === 0 ? 0 : Math.max(1, Math.round(base * stab * eff * (0.85 + rng() * 0.15)));
   d.hp = Math.max(0, d.hp - dmg);

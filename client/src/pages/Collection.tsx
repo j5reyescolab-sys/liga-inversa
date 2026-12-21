@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { CreatureArt } from '../components/art';
 import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
-import { ActionButton, Drawer, LockNote, RarityBadge, SectionTitle, TypeBadge } from '../components/ui';
+import { ActionButton, Drawer, LockNote, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
+import { typesOf } from '../domain/typechart';
 import { CATALOG } from '../data/catalog';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
 import { TRAIN_CREATURE_COST, isUnlocked, lockText, specialtyBonus, teamSizeOf } from '../domain/formulas';
@@ -12,7 +13,7 @@ import { useGame } from '../store/GameProvider';
 function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t: CreatureType | 'all') => void; pill: (a: boolean) => string }) {
   const { state: s, dispatch } = useGame();
   const lock = lockText(s, 'buyCreatures');
-  const list = CATALOG.filter((e) => type === 'all' || e.type === type);
+  const list = CATALOG.filter((e) => type === 'all' || typesOf(e).includes(type));
   return (
     <div>
       {lock && <div className="mb-3"><LockNote text={`Tienda: ${lock}`} /></div>}
@@ -31,7 +32,7 @@ function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t
               <div className="flex justify-between"><RarityBadge rarity={e.rarity} /><span className="text-[10px] text-slate-500">Nv. 5</span></div>
               <CreatureArt id={e.id} type={e.type} name={e.name} size={92} className="mx-auto anim-float" />
               <div className="font-display text-sm font-extrabold text-white">{e.name}</div>
-              <div className="mt-1"><TypeBadge type={e.type} /></div>
+              <div className="mt-1"><TypeBadges type={e.type} type2={e.type2} /></div>
               <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-slate-400">
                 <span title="Vida">❤️{e.stats.hp}</span><span title="Ataque">⚔️{e.stats.atk}</span><span title="Defensa">🛡️{e.stats.def}</span><span title="Velocidad">💨{e.stats.spd}</span>
               </div>
@@ -50,7 +51,7 @@ function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t:
   const { state: s, dispatch } = useGame();
   const [openNo, setOpenNo] = useState<number | null>(null);
   const owned = new Set(s.creatures.map((c) => c.name));
-  const list = CATALOG.filter((e) => type === 'all' || e.type === type);
+  const list = CATALOG.filter((e) => type === 'all' || typesOf(e).includes(type));
   const open = CATALOG.find((e) => e.no === openNo) ?? null;
   const have = CATALOG.filter((e) => owned.has(e.name)).length;
   const lock = lockText(s, 'buyCreatures');
@@ -78,7 +79,7 @@ function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t:
             <div>
               <div className="text-xs text-slate-500">Kuridex #{String(open.no).padStart(3, '0')}</div>
               <h2 className="font-display text-2xl font-extrabold text-white">{open.name}</h2>
-              <div className="mt-1 flex justify-center gap-2"><TypeBadge type={open.type} /><RarityBadge rarity={open.rarity} /></div>
+              <div className="mt-1 flex justify-center gap-2"><TypeBadges type={open.type} type2={open.type2} /><RarityBadge rarity={open.rarity} /></div>
             </div>
             <div className="grid grid-cols-4 gap-2 text-xs text-slate-300">
               <span>❤️ {open.stats.hp}</span><span>⚔️ {open.stats.atk}</span><span>🛡️ {open.stats.def}</span><span>💨 {open.stats.spd}</span>
@@ -118,7 +119,7 @@ export function Collection() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>('mine');
 
-  const list = s.creatures.filter((c) => (type === 'all' || c.type === type) && (status === 'all' || c.status === status));
+  const list = s.creatures.filter((c) => (type === 'all' || typesOf(c).includes(type)) && (status === 'all' || c.status === status));
   const sel = s.creatures.find((c) => c.id === selectedId) ?? null;
   const pill = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold transition ${active ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`;
 

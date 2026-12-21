@@ -10,7 +10,7 @@ function Team({ title, team, win }: { title: string; team: TeamLine[]; win: bool
       <div className="space-y-0.5">
         {team.map((m, i) => (
           <div key={`${m.name}${i}`} className="flex items-center gap-1 text-xs text-slate-200">
-            <span title={TYPE_META[m.type].label}>{TYPE_META[m.type].icon}</span>
+            <span title={[m.type, m.type2].filter(Boolean).map((t) => TYPE_META[t!].label).join(' / ')}>{TYPE_META[m.type].icon}{m.type2 ? TYPE_META[m.type2].icon : ''}</span>
             <span className="truncate">{m.name}</span>
             <span className="ml-auto text-slate-500">Nv. {m.level}</span>
           </div>

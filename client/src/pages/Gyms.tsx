@@ -148,7 +148,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
                     return (
                       <div key={c.id} className="flex items-center justify-between py-0.5 text-xs">
                         <span className="text-slate-300">{c.name}</span>
-                        <span className="flex gap-1">{c.team.map((m, i) => <span key={i} title={TYPE_META[m.type].label}>{TYPE_META[m.type].icon}</span>)}</span>
+                        <span className="flex gap-1">{c.team.map((m, i) => <span key={i} title={[m.type, m.type2].filter(Boolean).map((t) => TYPE_META[t!].label).join(' / ')}>{TYPE_META[m.type].icon}{m.type2 ? TYPE_META[m.type2].icon : ''}</span>)}</span>
                         <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
                       </div>
                     );

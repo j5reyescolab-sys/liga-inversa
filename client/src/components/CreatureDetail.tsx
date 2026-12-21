@@ -1,10 +1,10 @@
 import type { Dispatch } from 'react';
 import { CreatureArt } from './art';
 import { StatGrid, StatusPill } from './creature';
-import { CostLabel, LevelChip, LockNote, ProgressBar, RarityBadge, TypeBadge } from './ui';
+import { CostLabel, LevelChip, LockNote, ProgressBar, RarityBadge, TypeBadges } from './ui';
 import { CREATURE_TYPES, MAX_MOVES, TYPE_META } from '../domain/constants';
 import { creaturePower, creatureXpToNext, isUnlocked, learnMoveCost, lockText, specialtyBonus } from '../domain/formulas';
-import { ratioVs } from '../domain/typechart';
+import { ratioVs, typesOf } from '../domain/typechart';
 import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 
 /** Ficha de una criatura: datos, estadísticas y editor de ataques. Las acciones van como children. */
@@ -16,7 +16,7 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
         <CreatureArt id={c.id} type={c.type} name={c.name} size={160} className="anim-float mx-auto" />
         <h2 className="font-display text-2xl font-extrabold text-white">{c.name}</h2>
         <div className="mt-1 flex items-center justify-center gap-2">
-          <TypeBadge type={c.type} />
+          <TypeBadges type={c.type} type2={c.type2} />
           <RarityBadge rarity={c.rarity} />
           <LevelChip level={c.level} color={color} />
         </div>
@@ -64,8 +64,8 @@ export function CreaturePicker({ s, leader, onPick, disabled = false }: { s: Gam
   const available = s.creatures.filter((c) => c.status === 'available');
   const rows = available
     .map((c) => {
-      const defs = [{ type: c.type, moves: c.moves }];
-      const vals = s.challengers.flatMap((ch) => ch.team.map((m) => ratioVs(m.type, defs)));
+      const defs = [{ types: typesOf(c), moves: [...new Set([...c.moves, ...typesOf(c)])] }];
+      const vals = s.challengers.flatMap((ch) => ch.team.map((m) => ratioVs(typesOf(m), defs)));
       return { c, adv: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 1 };
     })
     .sort((a, b) => b.adv - a.adv);
@@ -79,8 +79,8 @@ export function CreaturePicker({ s, leader, onPick, disabled = false }: { s: Gam
             <div className="font-bold text-white">{c.name}</div>
             <div className="text-xs text-slate-400">Nv. {c.level} · Poder {creaturePower(c)} · {c.moves.map((m) => TYPE_META[m].icon).join(' ')}</div>
           </div>
-          <TypeBadge type={c.type} />
-          {specialty === c.type && <b className="text-[10px] text-emerald-400">+{bonus}%</b>}
+          <TypeBadges type={c.type} type2={c.type2} />
+          {specialty && typesOf(c).includes(specialty) && <b className="text-[10px] text-emerald-400">+{bonus}%</b>}
           <b className="w-12 text-right text-sm" style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
         </button>
       ))}

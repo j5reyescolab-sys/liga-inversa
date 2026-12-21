@@ -10,10 +10,12 @@ import {
 } from './constants';
 import { CHAMPION_MAX_LEVEL, ELITE_MAX_LEVELS, FEATURE_UNLOCKS } from './constants';
 import type { Feature } from './constants';
-import { matchupFactor } from './typechart';
+import { kurimonByName } from '../data/catalog';
+import { matchupFactor, typesOf } from './typechart';
 import type { Defender } from './typechart';
 import type {
   Challenger,
+  CreatureType,
   Cost,
   Creature,
   GameState,
@@ -49,7 +51,7 @@ export const leaderDefense = (s: GameState, l: Leader): number =>
   Math.round(
     leaderBasePower(l) +
       leaderCreatures(s, l).reduce(
-        (sum, c) => sum + creaturePower(c) * (c.type === l.specialty ? 1 + specialtyBonus(l) : 1),
+        (sum, c) => sum + creaturePower(c) * (typesOf(c).includes(l.specialty) ? 1 + specialtyBonus(l) : 1),
         0,
       ),
   );
@@ -85,7 +87,7 @@ export const eliteMaxLevel = (id: string): number =>
 
 /** Nivel de un aspirante frente a una etapa: el de la etapa, ajustado por su dificultad (máx. 100). */
 export const aspirantLevel = (stage: number, difficulty: number): number =>
-  Math.min(MAX_CHALLENGER_LEVEL, Math.round(stageLevel(stage) * (0.70 + 0.05 * difficulty)));
+  Math.min(MAX_CHALLENGER_LEVEL, Math.round(stageLevel(stage) * (0.67 + 0.05 * difficulty)));
 
 export const challengerLevel = (c: Challenger): number => aspirantLevel(Math.min(c.stage, 12), c.difficulty);
 
@@ -111,23 +113,32 @@ export const defenseAtStage = (s: GameState, stage: number): number => {
 export const teamSizeOf = (s: GameState, l: Leader): number =>
   s.gyms.find((g) => g.id === l.gymId)?.teamSize ?? TEAM_SIZE;
 
+/** Tipos de un miembro de equipo del Alto Mando o del Campeón (los de su Kurimon si lo es). */
+const memberTypes = (m: { name: string; type: CreatureType }): CreatureType[] => {
+  const e = m.name ? kurimonByName(m.name) : undefined;
+  return e ? typesOf(e) : [m.type];
+};
+
 /** Quién defiende en una etapa: tipo del gimnasio/miembro + criaturas con sus ataques. */
 export function defendersAtStage(s: GameState, stage: number): Defender[] {
   if (stage < 8) {
     const gym = s.gyms.find((g) => g.number === stage + 1);
     if (!gym) return [];
     const leader = s.leaders.find((l) => l.id === gym.leaderId);
-    const out: Defender[] = [{ type: gym.type, moves: [gym.type] }];
-    if (leader) for (const c of leaderCreatures(s, leader)) out.push({ type: c.type, moves: c.moves });
+    const out: Defender[] = [{ types: [gym.type], moves: [gym.type] }];
+    if (leader) for (const c of leaderCreatures(s, leader)) out.push({ types: typesOf(c), moves: [...new Set([...c.moves, ...typesOf(c)])] });
     return out;
   }
   const own = stage < 12 ? s.elite[stage - 8] : undefined;
-  const members = own ? [{ type: own.type }, ...own.team] : s.champion.team;
-  return members.map((m) => ({ type: m.type, moves: [m.type] }));
+  const members = own ? [{ type: own.type, name: '' }, ...own.team] : s.champion.team;
+  return members.map((m) => {
+    const t = memberTypes(m);
+    return { types: t, moves: t };
+  });
 }
 
 export const defenseSignature = (defs: Defender[]): string =>
-  defs.map((d) => `${d.type}:${[...d.moves].sort().join('+')}`).sort().join('|');
+  defs.map((d) => `${d.types.join('/')}:${[...d.moves].sort().join('+')}`).sort().join('|');
 
 /** Multiplicador (>1 = a favor de la Liga) que aplica el emparejamiento de tipos. */
 /** Guardián del tramo que el aspirante debe cruzar antes de su etapa (si lo hay). */
@@ -146,7 +157,7 @@ export const guardPower = (c: Creature): number => {
 /** Lo que tiene delante ahora: el guardián del camino o la etapa. */
 export function currentDefenders(s: GameState, ch: Challenger): Defender[] {
   const g = pendingGuard(s, ch);
-  return g ? [{ type: g.type, moves: g.moves }] : defendersAtStage(s, Math.min(ch.stage, 12));
+  return g ? [{ types: typesOf(g), moves: [...new Set([...g.moves, ...typesOf(g)])] }] : defendersAtStage(s, Math.min(ch.stage, 12));
 }
 
 export const obstaclePower = (s: GameState, ch: Challenger): number => {
@@ -162,7 +173,7 @@ const stageLeader = (s: GameState, ch: Challenger): Leader | null => {
 };
 
 export const typeAdvantage = (s: GameState, ch: Challenger): number => {
-  const f = matchupFactor(ch.team.map((m) => m.type), currentDefenders(s, ch));
+  const f = matchupFactor(ch.team.map((m) => typesOf(m)), currentDefenders(s, ch));
   const leader = stageLeader(s, ch);
   // Estrategia decide cuánto pesan los tipos; resistencia, lo que duele una desventaja.
   return Math.max(disadvantageFloor(leader), Math.min(1.6, 1 + typeWeight(leader) * (f - 1)));

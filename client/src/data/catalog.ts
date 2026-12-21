@@ -12,6 +12,7 @@ export interface CatalogEntry {
   stage: number;
   name: string;
   type: CreatureType;
+  type2?: CreatureType;
   rarity: Rarity;
   stats: Stats;
   price: number;
@@ -41,10 +42,11 @@ export const CATALOG: CatalogEntry[] = KURIDEX.map((k) => {
   const stage = family.indexOf(k.no);
   const stats = { ...BASE[k.rarity] };
   for (const [key, v] of Object.entries(FLAVOR[k.type])) stats[key as keyof Stats] += v as number;
+  if (k.type2) for (const [key, v] of Object.entries(FLAVOR[k.type2])) stats[key as keyof Stats] += Math.round((v as number) / 2);
   const mult = 1 + 0.06 * stage;
   const jitter = (key: number) => ((k.no * 7 + key * 13) % 7) - 3; // pequeña variación fija por criatura
   (Object.keys(stats) as (keyof Stats)[]).forEach((key, i) => (stats[key] = Math.round(stats[key] * mult) + jitter(i)));
-  return { id: `k${String(k.no).padStart(3, '0')}`, no: k.no, name: k.name, type: k.type, rarity: k.rarity, stats, price: PRICE[k.rarity], family, stage };
+  return { id: `k${String(k.no).padStart(3, '0')}`, no: k.no, name: k.name, type: k.type, type2: k.type2, rarity: k.rarity, stats, price: PRICE[k.rarity], family, stage };
 });
 
 export function newCreatureFrom(entry: CatalogEntry, id: string): Creature {
@@ -52,6 +54,7 @@ export function newCreatureFrom(entry: CatalogEntry, id: string): Creature {
     id,
     name: entry.name,
     type: entry.type,
+    type2: entry.type2,
     rarity: entry.rarity,
     level: 5,
     xp: 0,

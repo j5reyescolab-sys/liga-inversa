@@ -19,6 +19,7 @@ const k = (n: number, no: number, level: number, xp: number): Creature => {
     id: `cr-${n}`,
     name: e.name,
     type: e.type,
+    type2: e.type2,
     rarity: e.rarity,
     level,
     xp,

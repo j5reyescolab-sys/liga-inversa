@@ -1,7 +1,7 @@
 import { CATALOG, catalogById } from '../data/catalog';
 import type { CatalogEntry } from '../data/catalog';
 import { aspirantLevel } from '../domain/formulas';
-import { ratioVs } from '../domain/typechart';
+import { ratioVs, typesOf } from '../domain/typechart';
 import type { Defender } from '../domain/typechart';
 import type { Challenger, ChallengerCreature, GameState } from '../domain/types';
 
@@ -34,7 +34,7 @@ export function growPool(ch: Challenger, rng: () => number): void {
   }
 }
 
-const toMember = (e: CatalogEntry, level: number): ChallengerCreature => ({ speciesId: e.id, name: e.name, type: e.type, level });
+const toMember = (e: CatalogEntry, level: number): ChallengerCreature => ({ speciesId: e.id, name: e.name, type: e.type, type2: e.type2, level });
 
 /**
  * Elige el equipo para enfrentarse a una defensa, solo entre los bichos de su grupo.
@@ -45,7 +45,7 @@ export function pickTeam(ch: Challenger, defs: Defender[], size: number, rng: ()
   const ranked = ch.pool
     .map((id) => catalogById(id))
     .filter((e): e is CatalogEntry => !!e)
-    .sort((a, b) => ratioVs(a.type, defs) - ratioVs(b.type, defs));
+    .sort((a, b) => ratioVs(typesOf(a), defs) - ratioVs(typesOf(b), defs));
   const window = Math.max(size, Math.round(size + (11 - ch.difficulty) / 2));
   const candidates = ranked.slice(0, window);
   const team: CatalogEntry[] = [];

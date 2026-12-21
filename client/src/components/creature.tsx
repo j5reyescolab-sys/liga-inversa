@@ -3,7 +3,7 @@ import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, isUnlocked, creaturePower, creature
 import type { Dispatch } from 'react';
 import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 import { CreatureArt } from './art';
-import { LevelChip, ProgressBar, RarityBadge, TypeBadge } from './ui';
+import { LevelChip, ProgressBar, RarityBadge, TypeBadges } from './ui';
 
 export const STATUS_META = {
   available: { label: 'Disponible', color: '#4ade80' },
@@ -51,7 +51,7 @@ export function CreatureCard({
       </div>
       <div className="relative text-center font-display text-base font-extrabold text-white">{c.name}</div>
       <div className="relative mt-1 flex items-center justify-center gap-1.5">
-        <TypeBadge type={c.type} />
+        <TypeBadges type={c.type} type2={c.type2} />
         <StatusPill c={c} s={s} />
       </div>
       <div className="relative mt-2">

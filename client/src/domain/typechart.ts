@@ -24,34 +24,43 @@ export const TYPE_CHART: Record<CreatureType, Row> = {
   hada: { fuego: 0.5, lucha: 2, veneno: 0.5, dragon: 2, siniestro: 2, acero: 0.5 },
 };
 
-export const typeMult = (attack: CreatureType, defend: CreatureType): number =>
-  TYPE_CHART[attack][defend] ?? 1;
+/** Los tipos de algo que tiene `type` y, a veces, `type2`. */
+export const typesOf = (x: { type: CreatureType; type2?: CreatureType }): CreatureType[] => (x.type2 ? [x.type, x.type2] : [x.type]);
 
-/** Un defensor del bando de la Liga: su tipo y los tipos de sus ataques. */
+/** Uno o dos tipos (los de un bicho). */
+export type Types = CreatureType | readonly CreatureType[];
+export const asList = (t: Types): readonly CreatureType[] => (typeof t === 'string' ? [t] : t);
+
+/** Eficacia de un ataque contra uno o dos tipos: se multiplican (x4, x2, x1, x½, x¼ o x0). */
+export function typeMult(attack: CreatureType, defend: Types): number {
+  return asList(defend).reduce((acc, d) => acc * (TYPE_CHART[attack][d] ?? 1), 1);
+}
+
+/** Un defensor del bando de la Liga: sus tipos y los tipos de sus ataques. */
 export interface Defender {
-  type: CreatureType;
+  types: readonly CreatureType[];
   moves: CreatureType[];
 }
 
+/** Mejor golpe que puede dar un atacante de estos tipos contra la defensa `d`. */
+const bestHit = (attackerTypes: readonly CreatureType[], d: readonly CreatureType[]) =>
+  Math.max(...attackerTypes.map((t) => typeMult(t, d)));
+
 /**
- * Cuánto le conviene a la Liga este duelo con una criatura rival de tipo `t`:
- * el mejor defensor elegible, (mejor ataque suyo contra `t`) / (golpe de `t` contra él).
+ * Cuánto le conviene a la Liga este duelo con un rival de tipos `t`:
+ * el mejor defensor elegible, (mejor ataque suyo contra `t`) / (mejor golpe de `t` contra él).
  * >1 favorece a la Liga, <1 favorece al aspirante.
  */
-export function ratioVs(t: CreatureType, defenders: Defender[]): number {
+export function ratioVs(t: Types, defenders: Defender[]): number {
+  const tl = asList(t);
   let best = 0;
   for (const d of defenders) {
-    const cover = Math.max(...d.moves.map((m) => typeMult(m, t)));
-    const resist = Math.max(0.25, typeMult(t, d.type));
+    const cover = Math.max(...d.moves.map((m) => typeMult(m, tl)));
+    const resist = Math.max(0.25, bestHit(tl, d.types));
     best = Math.max(best, cover / resist);
   }
   return best;
 }
 
-export const matchupFactor = (team: CreatureType[], defenders: Defender[]): number =>
+export const matchupFactor = (team: Types[], defenders: Defender[]): number =>
   team.length === 0 ? 1 : team.reduce((s, t) => s + ratioVs(t, defenders), 0) / team.length;
-
-/** Los tipos que mejor le ganan a esta defensa, de mejor a peor (menor ratio). */
-export function rankCounters(types: CreatureType[], defenders: Defender[]): CreatureType[] {
-  return [...types].sort((a, b) => ratioVs(a, defenders) - ratioVs(b, defenders));
-}

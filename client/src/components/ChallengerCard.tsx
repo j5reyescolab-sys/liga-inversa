@@ -1,6 +1,6 @@
 import { CreatureArt, Portrait } from './art';
 import { ChallengerTrack } from './ChallengerTrack';
-import { LevelChip, ProgressBar, TypeBadge } from './ui';
+import { LevelChip, ProgressBar, TypeBadges } from './ui';
 import { STAGE_NAMES } from '../domain/constants';
 import { challengerLevel, formatDuration, pendingGuard, typeAdvantage } from '../domain/formulas';
 import { CATALOG } from '../data/catalog';
@@ -44,7 +44,7 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
           <div key={i} className="rounded-lg bg-black/25 p-2 text-center">
             <CreatureArt id={m.speciesId} type={m.type} name={m.name} size={44} className="mx-auto" />
             <div className="truncate text-xs font-bold text-white">{m.name}</div>
-            <TypeBadge type={m.type} />
+            <TypeBadges type={m.type} type2={m.type2} />
             <div className="mt-1"><LevelChip level={m.level} /></div>
           </div>
         ))}

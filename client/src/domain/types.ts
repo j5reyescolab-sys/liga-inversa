@@ -39,6 +39,8 @@ export interface Creature {
   id: string;
   name: string;
   type: CreatureType;
+  /** Segundo tipo (solo las evoluciones y los Kurimons únicos pueden tenerlo). */
+  type2?: CreatureType;
   rarity: Rarity;
   level: number;
   xp: number;
@@ -116,6 +118,7 @@ export interface ChallengerCreature {
   speciesId: string;
   name: string;
   type: CreatureType;
+  type2?: CreatureType;
   level: number;
 }
 
