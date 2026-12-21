@@ -1,5 +1,7 @@
 import type { JSX } from 'react';
+import { avatarFromLook } from '../domain/avatar';
 import { TYPE_META } from '../domain/constants';
+import { Avatar } from './Avatar';
 import type { CreatureType } from '../domain/types';
 
 const FEATURES = (color: string): Record<CreatureType, JSX.Element> => ({
@@ -65,9 +67,7 @@ export function CreatureArt({
   );
 }
 
-const SKINS = ['#f2c9a0', '#d9a066', '#a8734a', '#6f4a33'];
-
-/** Retrato provisional procedural. */
+/** Retrato de líderes, aspirantes y Alto Mando: usa el mismo sistema de personajes que el jugador. */
 export function Portrait({
   look,
   color,
@@ -79,29 +79,5 @@ export function Portrait({
   size?: number;
   className?: string;
 }) {
-  const skin = SKINS[look.skin % 4];
-  const hair = `hsl(${look.hair} 55% 38%)`;
-  return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={className} role="img" aria-label="retrato">
-      <defs>
-        <linearGradient id={`pb-${look.hair}-${look.style}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity=".9" />
-          <stop offset="1" stopColor="#12152a" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="100" rx="18" fill={`url(#pb-${look.hair}-${look.style})`} />
-      <path d="M14 100 C14 74 30 68 50 68 C70 68 86 74 86 100Z" fill={color} opacity=".9" stroke="rgba(0,0,0,.3)" strokeWidth="2" />
-      <rect x="44" y="58" width="12" height="14" fill={skin} />
-      {look.style === 1 && <path d="M24 56 C14 80 24 90 30 90 L30 50Z M76 56 C86 80 76 90 70 90 L70 50Z" fill={hair} />}
-      <ellipse cx="50" cy="44" rx="21" ry="24" fill={skin} stroke="rgba(0,0,0,.25)" strokeWidth="2" />
-      <path
-        d={look.style === 2 ? 'M26 40 C26 12 74 12 74 40 C64 28 36 28 26 40Z' : look.style === 3 ? 'M27 38 C24 8 76 8 73 38 L70 26 L58 32 L50 20 L42 32 L30 26Z' : 'M27 42 C24 14 76 14 73 42 C66 30 34 30 27 42Z'}
-        fill={hair}
-      />
-      <circle cx="42" cy="46" r="2.6" fill="#14142b" />
-      <circle cx="58" cy="46" r="2.6" fill="#14142b" />
-      <path d="M43 56 Q50 61 57 56" stroke="#14142b" strokeWidth="2" fill="none" strokeLinecap="round" />
-      {look.style === 3 && <rect x="35" y="41" width="30" height="8" rx="4" fill="none" stroke="#fbbf24" strokeWidth="2" />}
-    </svg>
-  );
+  return <Avatar cfg={avatarFromLook(look, color)} size={size} square className={className} rounded={18} />;
 }

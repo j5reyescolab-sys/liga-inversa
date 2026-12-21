@@ -7,6 +7,7 @@ import {
   forgetMove,
   learnMove,
   placeGuard,
+  setProfile,
   removeGuard,
   fortifyGym,
   trainCreature,
@@ -56,6 +57,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'forgetMove':
       ok = forgetMove(s, action.creatureId, action.moveType);
+      break;
+    case 'setProfile':
+      ok = setProfile(s, action.name, action.leagueName, action.avatar);
       break;
     case 'placeGuard':
       ok = placeGuard(s, action.creatureId, action.segment);

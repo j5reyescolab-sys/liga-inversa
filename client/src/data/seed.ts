@@ -9,6 +9,7 @@ import type {
   Leader,
   Rarity,
 } from '../domain/types';
+import { DEFAULT_AVATAR, HAIR_COLORS, OUTFIT_COLORS } from '../domain/avatar';
 import { createChallenger } from '../engine/challengers';
 
 type StatsTuple = [number, number, number, number];
@@ -171,6 +172,12 @@ export function createInitialState(rng: () => number = Math.random): GameState {
   const state: GameState = {
     version: SAVE_VERSION,
     leagueName: 'Liga Aurora',
+    player: { name: 'Campeón', avatar: structuredClone(DEFAULT_AVATAR) },
+    nemesis: {
+      name: 'Rael el Imparable',
+      avatar: { ...DEFAULT_AVATAR, skin: 3, hairStyle: 8, hairColor: HAIR_COLORS[8], eyeStyle: 3, eyeColor: '#d97706', brows: 1, mouth: 3, outfit: 6, outfitColor: OUTFIT_COLORS[0], head: 0, face: 2, neck: 1, bg: '#7f1d1d' },
+    },
+    introDone: false,
     resources: { oro: 1500, esencia: 120, honor: 0 },
     creatures: structuredClone(creatures),
     leaders: structuredClone(leaders),
@@ -198,7 +205,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     id: 'log-0',
     ts: Date.now(),
     kind: 'sistema',
-    text: '¡Bienvenido, Campeón! La Liga Aurora ya abre sus puertas a los aspirantes.',
+    text: 'Rael el Imparable te derrotó en tu propio estadio. Esta vez, la Liga será otra.',
   });
   return state;
 }

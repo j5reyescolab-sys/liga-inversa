@@ -1,4 +1,5 @@
 import { Portrait } from '../components/art';
+import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
 import { GYM_STATUS_META, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
@@ -20,10 +21,11 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
       <section className="card relative overflow-hidden p-5 sm:p-6">
         <div className="absolute -right-10 -top-10 text-[160px] opacity-[.07]">🏆</div>
         <div className="relative flex flex-wrap items-center gap-4">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-orange-600 text-4xl shadow-lg anim-float">👑</div>
+          <Avatar cfg={s.player.avatar} size={84} square rounded={18} ring="#fbbf24" className="anim-float shrink-0 shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-bold uppercase tracking-widest text-amber-300">Campeón · Nivel {s.champion.level}</div>
             <h1 className="font-display text-3xl font-extrabold text-white">{s.leagueName}</h1>
+            <div className="text-sm text-slate-300">{s.player.name} · <span className="text-red-300">derrotado por {s.nemesis.name}</span>. Que nadie vuelva a ganar fácil.</div>
             <div className="mt-1 text-sm text-slate-400">Nivel de Liga <b className="text-white">{lvl}</b> · {s.totals.defensesWon} defensas · {s.totals.leagueBreaches} brechas</div>
           </div>
           <div className="w-full sm:w-64">

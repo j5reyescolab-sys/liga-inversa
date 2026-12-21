@@ -1,3 +1,4 @@
+import { Intro } from './components/Intro';
 import { Layout } from './components/Layout';
 import { Challengers } from './pages/Challengers';
 import { Collection } from './pages/Collection';
@@ -6,13 +7,14 @@ import { Elite } from './pages/Elite';
 import { Gyms } from './pages/Gyms';
 import { Leaders } from './pages/Leaders';
 import { MapPage } from './pages/MapPage';
-import { GameProvider } from './store/GameProvider';
+import { GameProvider, useGame } from './store/GameProvider';
 import { useRoute } from './store/useRoute';
 
-export default function App() {
+function Game() {
+  const { state } = useGame();
   const [route, go] = useRoute();
+  if (!state.introDone) return <Intro />;
   return (
-    <GameProvider>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
         {route === 'mapa' && <MapPage />}
@@ -22,6 +24,13 @@ export default function App() {
         {route === 'elite' && <Elite />}
         {route === 'aspirantes' && <Challengers />}
       </Layout>
+  );
+}
+
+export default function App() {
+  return (
+    <GameProvider>
+      <Game />
     </GameProvider>
   );
 }

@@ -5,6 +5,8 @@ import { leagueLevel } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import { ROUTES } from '../store/useRoute';
 import type { Route } from '../store/useRoute';
+import { Avatar } from './Avatar';
+import { CharacterEditor } from './CharacterEditor';
 import { Drawer } from './ui';
 
 function ResourceBar() {
@@ -22,6 +24,38 @@ function ResourceBar() {
       {chip('💎', r.esencia, '#67e8f9', 'Esencia')}
       {chip('🏅', r.honor, '#f0abfc', 'Honor')}
     </div>
+  );
+}
+
+function ProfileCard() {
+  const { state, dispatch } = useGame();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="card card-hover mb-4 flex w-full items-center gap-3 p-2 text-left" title="Editar personaje">
+        <Avatar cfg={state.player.avatar} size={44} square rounded={14} />
+        <div className="min-w-0">
+          <div className="truncate text-sm font-extrabold text-white">{state.player.name}</div>
+          <div className="text-[11px] text-slate-400">✏️ Editar personaje</div>
+        </div>
+      </button>
+      <Drawer open={open} onClose={() => setOpen(false)} accent="#7c5cff" wide>
+        <h2 className="mb-3 font-display text-xl font-extrabold text-white">Tu personaje</h2>
+        <CharacterEditor
+          initialName={state.player.name}
+          initialLeague={state.leagueName}
+          initialAvatar={state.player.avatar}
+          submitLabel="Guardar cambios"
+          onSubmit={(name, leagueName, avatar) => { dispatch({ type: 'setProfile', name, leagueName, avatar }); setOpen(false); }}
+        />
+        <button
+          className="btn btn-ghost mt-6 w-full !text-red-300"
+          onClick={() => { if (window.confirm('¿Empezar una partida nueva? Perderás todo el progreso actual.')) { dispatch({ type: 'reset' }); setOpen(false); } }}
+        >
+          Empezar partida nueva
+        </button>
+      </Drawer>
+    </>
   );
 }
 
@@ -66,6 +100,7 @@ export function Layout({ route, go, children }: { route: Route; go: (r: Route) =
             {state.leagueName} · Nivel {leagueLevel(state)}
           </div>
         </div>
+        <ProfileCard />
         <nav className="flex flex-1 flex-col gap-1">
           {ROUTES.map((r) => (
             <button

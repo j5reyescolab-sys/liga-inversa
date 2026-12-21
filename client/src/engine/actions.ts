@@ -20,6 +20,7 @@ import {
   leaderXpToNext,
   statAtMax,
 } from '../domain/formulas';
+import type { AvatarConfig } from '../domain/avatar';
 import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey } from '../domain/types';
 import { pushLog } from './log';
 
@@ -189,6 +190,19 @@ export function forgetMove(s: GameState, creatureId: string, moveType: CreatureT
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.moves[0] === moveType || !c.moves.includes(moveType)) return false;
   c.moves = c.moves.filter((m) => m !== moveType);
+  return true;
+}
+
+/** Perfil del jugador: nombre, Liga y aspecto. Termina la intro. */
+export function setProfile(s: GameState, name: string, leagueName: string, avatar: AvatarConfig): boolean {
+  const n = name.trim().slice(0, 24) || 'Campeón';
+  const l = leagueName.trim().slice(0, 28) || s.leagueName;
+  const first = !s.introDone;
+  s.player = { name: n, avatar };
+  s.leagueName = l;
+  s.champion.name = n;
+  s.introDone = true;
+  if (first) pushLog(s, 'sistema', `${n} toma el mando de la ${l}. Que nadie vuelva a ganar fácil.`);
   return true;
 }
 

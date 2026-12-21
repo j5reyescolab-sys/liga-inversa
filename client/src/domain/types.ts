@@ -1,3 +1,5 @@
+import type { AvatarConfig, PlayerProfile } from './avatar';
+
 // Modelo de dominio. Todo el estado del juego es JSON serializable:
 // así se puede guardar en localStorage hoy y en PostgreSQL mañana.
 
@@ -151,9 +153,20 @@ export interface Resources {
   honor: number;
 }
 
+export interface Nemesis {
+  name: string;
+  avatar: AvatarConfig;
+}
+
 export interface GameState {
   version: number;
   leagueName: string;
+  /** Tú: nombre y aspecto. */
+  player: PlayerProfile;
+  /** El aspirante que te derrotó antes de empezar. */
+  nemesis: Nemesis;
+  /** false hasta terminar la intro y crear el personaje. */
+  introDone: boolean;
   resources: Resources;
   creatures: Creature[];
   leaders: Leader[];
@@ -194,6 +207,7 @@ export type GameAction =
   | { type: 'expandGymTeam'; gymId: string }
   | { type: 'learnMove'; creatureId: string; moveType: CreatureType }
   | { type: 'forgetMove'; creatureId: string; moveType: CreatureType }
+  | { type: 'setProfile'; name: string; leagueName: string; avatar: AvatarConfig }
   | { type: 'placeGuard'; creatureId: string; segment: number }
   | { type: 'removeGuard'; creatureId: string }
   | { type: 'tick'; count: number }

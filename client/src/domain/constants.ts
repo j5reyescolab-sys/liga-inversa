@@ -16,8 +16,8 @@ export const CROSS_TICKS = 3;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v4';
-export const SAVE_VERSION = 4;
+export const SAVE_KEY = 'liga-inversa:save:v5';
+export const SAVE_VERSION = 5;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;

@@ -1,4 +1,5 @@
 import { Portrait, CreatureArt } from '../components/art';
+import { Avatar } from '../components/Avatar';
 import { LevelChip, SectionTitle, TypeBadge } from '../components/ui';
 import { TYPE_META } from '../domain/constants';
 import { elitePower } from '../domain/formulas';
@@ -29,7 +30,7 @@ export function Elite() {
       <section className="card relative overflow-hidden p-5" style={{ background: 'linear-gradient(135deg, rgba(251,191,36,.22), rgba(14,16,33,.95) 60%)', border: '1px solid rgba(251,191,36,.4)' }}>
         <div className="absolute -right-6 -top-6 text-[140px] opacity-10">👑</div>
         <div className="relative flex flex-wrap items-center gap-5">
-          <div className="flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-300 to-orange-600 text-6xl shadow-xl anim-float">🏆</div>
+          <Avatar cfg={s.player.avatar} size={112} square rounded={22} ring="#fbbf24" className="anim-float shrink-0 shadow-xl" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-bold uppercase tracking-widest text-amber-300">{ch.title}</div>
             <h2 className="font-display text-3xl font-extrabold text-white">{ch.name}</h2>

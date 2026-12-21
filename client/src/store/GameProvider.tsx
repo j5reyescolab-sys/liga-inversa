@@ -20,6 +20,7 @@ const GameContext = createContext<GameContextValue | null>(null);
 function init(): GameState {
   const saved = repo.load();
   if (!saved) return createInitialState();
+  if (!saved.introDone) return saved;
   const missed = Math.min(MAX_OFFLINE_TICKS, Math.floor((Date.now() - saved.lastSavedAt) / TICK_MS));
   if (missed > 5) {
     const s = structuredClone(saved);
@@ -38,10 +39,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Reloj del juego (0 = pausa).
   useEffect(() => {
-    if (speed === 0) return;
+    if (speed === 0 || !state.introDone) return;
     const id = setInterval(() => dispatch({ type: 'tick', count: 1 }), TICK_MS / speed);
     return () => clearInterval(id);
-  }, [speed]);
+  }, [speed, state.introDone]);
 
   // Guardado automático.
   useEffect(() => {
