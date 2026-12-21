@@ -71,7 +71,7 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
         </div>
       </details>
       <div className="mt-2 text-[11px] text-slate-500">
-        Elige su equipo entre los que ha conseguido · tipos vs tu defensa{' '}
+        En cada combate saca tantos como tengas tú (en los gimnasios, máximo 3) · tipos vs tu defensa{' '}
         <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
       </div>
       <div className="mt-2">

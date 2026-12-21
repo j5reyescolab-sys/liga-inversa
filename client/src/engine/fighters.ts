@@ -1,9 +1,9 @@
 // Construye los luchadores de cada bando y resuelve los combates del juego.
 import { bestMatchIndex, runBattle } from '../domain/battle';
 import type { BattleReport, BattleRules, Fighter, TeamLine } from '../domain/battle';
-import { CREATURE_TYPES, stageLevel, STAGE_NAMES } from '../domain/constants';
+import { stageLevel, STAGE_NAMES } from '../domain/constants';
 import { catalogById, kurimonByName, speciesStats } from '../data/catalog';
-import { typesOf } from '../domain/typechart';
+import { ratioVs, typesOf } from '../domain/typechart';
 import {
   challengerLevel,
   leaderBoost,
@@ -26,11 +26,6 @@ function build(name: string, types: CreatureType[], moves: CreatureType[], level
 
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Segundo ataque de un bicho del aspirante: un tipo distinto del suyo, fijo por especie. */
-const coverageMove = (speciesId: string, own: CreatureType): CreatureType => {
-  const t = CREATURE_TYPES[hash(speciesId) % CREATURE_TYPES.length];
-  return t === own ? CREATURE_TYPES[(hash(speciesId) + 7) % CREATURE_TYPES.length] : t;
-};
 
 /** Tipos de un miembro del Alto Mando o del Campeón: los de su Kurimon. */
 const eliteTypes = (m: { name: string; type: CreatureType }): CreatureType[] => {
@@ -94,8 +89,25 @@ export function aspirantFighters(ch: Challenger): Fighter[] {
   return ch.team.map((m) => {
     const entry = catalogById(m.speciesId);
     const st = entry?.stats ?? speciesStats(m.name, m.type, 'comun');
-    return build(m.name, typesOf(m), [coverageMove(m.speciesId, m.type)], lvl, st, sum(st), q);
+    return build(m.name, typesOf(m), [], lvl, st, sum(st), q);
   });
+}
+
+/** En un gimnasio el aspirante saca como mucho 3; si amplías tu equipo, le superas en número. */
+const GYM_ASPIRANT_CAP = 3;
+
+/**
+ * Los que saltan al combate: tantos como defensores (nunca más), elegidos de su equipo
+ * por lo bien que les va contra esa defensa.
+ */
+function lineup(ch: Challenger, defenders: Fighter[], stage: number): Fighter[] {
+  const size = stage < 8 ? Math.min(GYM_ASPIRANT_CAP, defenders.length) : defenders.length;
+  const defs = defenders.map((d) => ({ types: d.types, moves: d.moves }));
+  return aspirantFighters(ch)
+    .map((f) => ({ f, r: ratioVs(f.types, defs) }))
+    .sort((x, y) => x.r - y.r)
+    .slice(0, size)
+    .map((x) => x.f);
 }
 
 const aspRulesChoose = (ch: Challenger) => Math.min(1, 0.5 + 0.05 * ch.difficulty);
@@ -112,9 +124,9 @@ function store(s: GameState, r: BattleReport) {
 /** Combate completo de un aspirante contra una etapa. Guarda el informe y devuelve si ganó el aspirante. */
 export function fightStage(s: GameState, ch: Challenger, rng: () => number): boolean {
   const side = leagueSide(s, ch.stage);
-  const asp = aspirantFighters(ch);
   const lg = side.fighters;
   if (lg.length === 0) return true;
+  const asp = lineup(ch, lg, ch.stage);
   const rules = { ...side.rules, aspChoose: aspRulesChoose(ch) };
   const res = runBattle(asp, lg.map((f) => ({ ...f })), rules, rng);
   let winner = res.winner;
@@ -139,12 +151,12 @@ export function fightStage(s: GameState, ch: Challenger, rng: () => number): boo
 /** Mini combate en el camino: el aspirante saca a su mejor bicho contra el guardián. */
 export function fightGuard(s: GameState, ch: Challenger, guard: Creature, rng: () => number): boolean {
   const seg = guard.guardSegment ?? 1;
-  const level = Math.round(stageLevel(seg) * 0.7);
+  const level = Math.round(stageLevel(seg) * 0.85);
   const q = (1 + 0.025 * 0) * 1;
   const g = creatureFighter(guard, level, q);
   const asp = aspirantFighters(ch);
-  const idx = bestMatchIndex(asp, g);
-  const chosen = asp[idx >= 0 ? idx : 0];
+  const best = rng() < aspRulesChoose(ch) ? bestMatchIndex(asp, g) : -1;
+  const chosen = asp[best >= 0 ? best : Math.floor(rng() * asp.length)];
   const res = runBattle([chosen], [g], { ...leaderRules(null), aspChoose: 1 }, rng);
   const winner = ch.fated ? 'asp' : res.winner;
   reportCounter += 1;
@@ -175,8 +187,8 @@ export function estimateWinChance(s: GameState, ch: Challenger, runs = 20): numb
   const side = leagueSide(s, Math.min(ch.stage, 12));
   if (side.fighters.length === 0) return 1;
   for (let i = 0; i < runs; i++) {
-    const asp = aspirantFighters(ch);
     const lg = side.fighters.map((f) => ({ ...f }));
+    const asp = lineup(ch, lg, Math.min(ch.stage, 12));
     const res = runBattle(asp, lg, { ...side.rules, aspChoose: aspRulesChoose(ch) }, rng);
     if (res.winner === 'asp') wins++;
   }
