@@ -1,11 +1,13 @@
 // Simulación idle + aspirantes NPC. Preparada para sustituirse por un motor de combate real:
 // solo `resolveBattle` decide quién gana un encuentro.
-import { ADAPT_TICKS, MAX_CHALLENGERS, STAGE_COUNT, STAGE_NAMES } from '../domain/constants';
+import { ADAPT_TICKS, CROSS_TICKS, MAX_CHALLENGERS, STAGE_COUNT, STAGE_NAMES } from '../domain/constants';
 import {
   challengerPower,
+  currentDefenders,
   defenseAtStage,
-  defendersAtStage,
   defenseSignature,
+  guardPower,
+  pendingGuard,
   typeAdvantage,
   gymIncomePerTick,
   leagueLevel,
@@ -67,7 +69,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   if (ch.status === 'adaptando') {
     ch.statusTicks -= 1;
     if (ch.statusTicks <= 0) {
-      const defs = defendersAtStage(s, ch.stage);
+      const defs = currentDefenders(s, ch);
       const types = pickCounterTypes(defs, ch.difficulty, rng);
       ch.team.forEach((m, i) => {
         if (types[i]) {
@@ -76,22 +78,59 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
         }
       });
       ch.status = 'avanzando';
-      pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${types.join(', ')}) para ${STAGE_NAMES[ch.stage]}.`);
+      pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${types.join(', ')}) para ${pendingGuard(s, ch) ? 'el camino' : STAGE_NAMES[ch.stage]}.`);
+    }
+    return 'ok';
+  }
+  if (ch.status === 'cruzando') {
+    ch.statusTicks -= 1;
+    if (ch.statusTicks > 0) return 'ok';
+    const guard = pendingGuard(s, ch);
+    if (!guard) {
+      ch.crossed = ch.stage;
+      ch.status = 'avanzando';
+      return 'ok';
+    }
+    if (resolveBattle(challengerPower(ch), guardPower(guard) * typeAdvantage(s, ch), rng)) {
+      ch.crossed = ch.stage;
+      ch.status = 'avanzando';
+      addCreatureXp(guard, 8);
+      pushLog(s, 'avance', `${ch.name} se abre paso ante ${guard.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
+    } else {
+      ch.defeats += 1;
+      addCreatureXp(guard, 14);
+      s.resources.oro += 20;
+      s.resources.honor += 1;
+      pushLog(s, 'defensa', `${guard.name} frena a ${ch.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
+      if (ch.defeats >= MAX_DEFEATS) {
+        s.totals.challengersDefeated += 1;
+        pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas.`);
+        return 'removed';
+      }
+      ch.status = 'recuperando';
+      ch.statusTicks = RECOVER_TICKS;
     }
     return 'ok';
   }
   if (ch.status === 'avanzando') {
     // Estudia la defensa: si cambió (o es nueva) y le va mal de tipos, tiene que adaptarse.
-    const sig = `${ch.stage}#${defenseSignature(defendersAtStage(s, ch.stage))}`;
+    const guard = pendingGuard(s, ch);
+    const sig = `${guard ? 'seg' : 'etapa'}${ch.stage}#${defenseSignature(currentDefenders(s, ch))}`;
     if (ch.scoutSig !== sig) {
       ch.scoutSig = sig;
       if (typeAdvantage(s, ch) > 1.15) {
         ch.status = 'adaptando';
         ch.statusTicks = ADAPT_TICKS;
-        pushLog(s, 'avance', `${ch.name} estudia ${STAGE_NAMES[ch.stage]} y se pone a entrenar otro equipo.`);
+        pushLog(s, 'avance', `${ch.name} estudia ${guard ? 'el camino a ' : ''}${STAGE_NAMES[ch.stage]} y se pone a entrenar otro equipo.`);
         return 'ok';
       }
     }
+    if (guard) {
+      ch.status = 'cruzando';
+      ch.statusTicks = CROSS_TICKS;
+      return 'ok';
+    }
+    ch.crossed = ch.stage;
     ch.status = 'combatiendo';
     ch.statusTicks = BATTLE_TICKS;
     ch.attempts += 1;

@@ -33,6 +33,7 @@ const c = (
   leaderId: null,
   trainingTicksLeft: 0,
   moves: [type],
+  guardSegment: null,
 });
 
 // 24 criaturas originales: 3 por tipo.
@@ -188,6 +189,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
   diffs.forEach((d, i) => {
     const ch = createChallenger(state, rng, d);
     ch.stage = Math.min(i, 3);
+    ch.crossed = ch.stage;
     ch.maxStage = ch.stage;
     ch.ticksActive = 30 + i * 12;
     state.challengers.push(ch);

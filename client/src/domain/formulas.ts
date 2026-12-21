@@ -3,6 +3,7 @@ import {
   MAX_GYM_LEVEL,
   MAX_LEADER_LEVEL,
   MAX_LEADER_STAT,
+  GUARD_POWER_MULT,
   TEAM_SIZE,
   TICK_MS,
 } from './constants';
@@ -90,8 +91,27 @@ export const defenseSignature = (defs: Defender[]): string =>
   defs.map((d) => `${d.type}:${[...d.moves].sort().join('+')}`).sort().join('|');
 
 /** Multiplicador (>1 = a favor de la Liga) que aplica el emparejamiento de tipos. */
+/** Guardián del tramo que el aspirante debe cruzar antes de su etapa (si lo hay). */
+export const pendingGuard = (s: GameState, ch: Challenger): Creature | null =>
+  ch.stage >= 1 && ch.stage <= 12 && ch.crossed !== ch.stage
+    ? (s.creatures.find((c) => c.status === 'guarding' && c.guardSegment === ch.stage) ?? null)
+    : null;
+
+export const guardPower = (c: Creature): number => creaturePower(c) * GUARD_POWER_MULT;
+
+/** Lo que tiene delante ahora: el guardián del camino o la etapa. */
+export function currentDefenders(s: GameState, ch: Challenger): Defender[] {
+  const g = pendingGuard(s, ch);
+  return g ? [{ type: g.type, moves: g.moves }] : defendersAtStage(s, Math.min(ch.stage, 12));
+}
+
+export const obstaclePower = (s: GameState, ch: Challenger): number => {
+  const g = pendingGuard(s, ch);
+  return g ? guardPower(g) : defenseAtStage(s, Math.min(ch.stage, 12));
+};
+
 export const typeAdvantage = (s: GameState, ch: Challenger): number => {
-  const f = matchupFactor(ch.team.map((m) => m.type), defendersAtStage(s, Math.min(ch.stage, 12)));
+  const f = matchupFactor(ch.team.map((m) => m.type), currentDefenders(s, ch));
   return Math.max(0.5, Math.min(2.2, f));
 };
 

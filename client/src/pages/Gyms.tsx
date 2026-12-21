@@ -115,7 +115,7 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                 <div>
                   <div className="mb-1 text-xs font-bold text-slate-300">Aspirantes frente a este gimnasio</div>
                   {s.challengers.map((c) => {
-                    const here = { ...c, stage: sel.number - 1 };
+                    const here = { ...c, stage: sel.number - 1, crossed: sel.number - 1 };
                     const adv = typeAdvantage(s, here);
                     return (
                       <div key={c.id} className="flex items-center justify-between py-0.5 text-xs">

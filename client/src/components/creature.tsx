@@ -8,6 +8,7 @@ export const STATUS_META = {
   available: { label: 'Disponible', color: '#4ade80' },
   training: { label: 'Entrenando', color: '#fb923c' },
   assigned: { label: 'Con un líder', color: '#60a5fa' },
+  guarding: { label: 'Vigila el camino', color: '#c084fc' },
 } as const;
 
 export function StatusPill({ c, s }: { c: Creature; s?: GameState }) {

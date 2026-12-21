@@ -191,3 +191,22 @@ export function forgetMove(s: GameState, creatureId: string, moveType: CreatureT
   c.moves = c.moves.filter((m) => m !== moveType);
   return true;
 }
+
+/** Mapa: un guardián vigila un tramo del camino (1-12 = camino hacia la etapa N). */
+export function placeGuard(s: GameState, creatureId: string, segment: number): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.status !== 'available' || segment < 1 || segment > 12) return false;
+  if (s.creatures.some((x) => x.status === 'guarding' && x.guardSegment === segment)) return false;
+  c.status = 'guarding';
+  c.guardSegment = segment;
+  pushLog(s, 'mejora', `${c.name} vigila el camino (tramo ${segment}).`);
+  return true;
+}
+
+export function removeGuard(s: GameState, creatureId: string): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.status !== 'guarding') return false;
+  c.status = 'available';
+  c.guardSegment = null;
+  return true;
+}

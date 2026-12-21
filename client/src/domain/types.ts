@@ -30,7 +30,7 @@ export interface Stats {
   spd: number;
 }
 
-export type CreatureStatus = 'available' | 'training' | 'assigned';
+export type CreatureStatus = 'available' | 'training' | 'assigned' | 'guarding';
 
 export interface Creature {
   id: string;
@@ -43,6 +43,8 @@ export interface Creature {
   status: CreatureStatus;
   leaderId: string | null;
   trainingTicksLeft: number;
+  /** Tramo del camino que vigila (1-12 = camino hacia la etapa N), si es guardián. */
+  guardSegment: number | null;
   /** Tipos de sus ataques. El primero es innato (su propio tipo); el resto se enseñan. */
   moves: CreatureType[];
 }
@@ -111,7 +113,7 @@ export interface ChallengerCreature {
   power: number;
 }
 
-export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando' | 'adaptando';
+export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando' | 'adaptando' | 'cruzando';
 
 export interface Challenger {
   id: string;
@@ -130,6 +132,8 @@ export interface Challenger {
   defeats: number;
   /** Firma de la defensa que ya estudió; si cambia, vuelve a adaptarse. */
   scoutSig: string;
+  /** Último tramo del camino ya cruzado (igual a `stage` = no hay tramo pendiente). */
+  crossed: number;
 }
 
 export type LogKind = 'defensa' | 'derrota' | 'avance' | 'mejora' | 'liga' | 'sistema';
@@ -182,5 +186,7 @@ export type GameAction =
   | { type: 'expandGymTeam'; gymId: string }
   | { type: 'learnMove'; creatureId: string; moveType: CreatureType }
   | { type: 'forgetMove'; creatureId: string; moveType: CreatureType }
+  | { type: 'placeGuard'; creatureId: string; segment: number }
+  | { type: 'removeGuard'; creatureId: string }
   | { type: 'tick'; count: number }
   | { type: 'reset' };

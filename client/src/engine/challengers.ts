@@ -36,6 +36,7 @@ export function createChallenger(state: GameState, rng: () => number, difficulty
     attempts: 0,
     defeats: 0,
     scoutSig: '',
+    crossed: 0,
   };
 }
 

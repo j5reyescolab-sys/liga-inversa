@@ -6,6 +6,8 @@ import {
   expandGymTeam,
   forgetMove,
   learnMove,
+  placeGuard,
+  removeGuard,
   fortifyGym,
   trainCreature,
   trainLeaderStat,
@@ -54,6 +56,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'forgetMove':
       ok = forgetMove(s, action.creatureId, action.moveType);
+      break;
+    case 'placeGuard':
+      ok = placeGuard(s, action.creatureId, action.segment);
+      break;
+    case 'removeGuard':
+      ok = removeGuard(s, action.creatureId);
       break;
     case 'tick':
       runTicks(s, action.count, Math.random);

@@ -2,7 +2,7 @@ import { Portrait } from '../components/art';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
 import { STAGE_NAMES } from '../domain/constants';
-import { challengerPower, defenseAtStage, formatDuration, typeAdvantage, winChance } from '../domain/formulas';
+import { challengerPower, formatDuration, obstaclePower, typeAdvantage, winChance } from '../domain/formulas';
 import type { ChallengerStatus } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -11,6 +11,7 @@ const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: str
   combatiendo: { label: 'Combatiendo', color: '#fb923c', icon: '⚔️' },
   recuperando: { label: 'Recuperándose', color: '#60a5fa', icon: '💤' },
   adaptando: { label: 'Adaptando equipo', color: '#c084fc', icon: '🧠' },
+  cruzando: { label: 'En el camino', color: '#facc15', icon: '🛤️' },
 };
 
 export function Challengers() {
@@ -35,7 +36,7 @@ export function Challengers() {
         {s.challengers.map((c) => {
           const st = STATUS[c.status];
           const adv = typeAdvantage(s, c);
-          const def = Math.round(defenseAtStage(s, Math.min(c.stage, 12)) * adv);
+          const def = Math.round(obstaclePower(s, c) * adv);
           const atk = challengerPower(c);
           const chance = winChance(atk, def);
           return (

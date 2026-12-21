@@ -50,7 +50,7 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
 
       <section>
         <h2 className="mb-2 font-display text-lg font-extrabold text-white">Accesos rápidos</h2>
-        <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
           {ROUTES.filter((r) => r.id !== 'panel').map((r) => (
             <button key={r.id} onClick={() => go(r.id)} className="card card-hover flex flex-col items-center gap-1 py-3 text-sm font-bold text-white">
               <span className="text-2xl">{r.icon}</span>

@@ -28,9 +28,9 @@ export function Collection() {
           ))}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {(['all', 'available', 'training', 'assigned'] as const).map((st) => (
+          {(['all', 'available', 'training', 'assigned', 'guarding'] as const).map((st) => (
             <button key={st} className={pill(status === st)} onClick={() => setStatus(st)}>
-              {{ all: 'Cualquier estado', available: 'Disponibles', training: 'Entrenando', assigned: 'Asignadas' }[st]}
+              {{ all: 'Cualquier estado', available: 'Disponibles', training: 'Entrenando', assigned: 'Asignadas', guarding: 'Guardianes' }[st]}
             </button>
           ))}
         </div>
@@ -110,6 +110,9 @@ export function Collection() {
             )}
             {sel.status === 'assigned' && (
               <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'unassign', creatureId: sel.id })}>↩ Retirar del equipo del líder</button>
+            )}
+            {sel.status === 'guarding' && (
+              <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
             )}
             {sel.status === 'training' && <p className="rounded-lg bg-orange-500/10 p-3 text-center text-sm text-orange-300">Entrenando… volverá a estar disponible en unos ciclos.</p>}
           </div>

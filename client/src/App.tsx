@@ -5,6 +5,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Elite } from './pages/Elite';
 import { Gyms } from './pages/Gyms';
 import { Leaders } from './pages/Leaders';
+import { MapPage } from './pages/MapPage';
 import { GameProvider } from './store/GameProvider';
 import { useRoute } from './store/useRoute';
 
@@ -14,6 +15,7 @@ export default function App() {
     <GameProvider>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
+        {route === 'mapa' && <MapPage />}
         {route === 'gimnasios' && <Gyms go={go} />}
         {route === 'coleccion' && <Collection />}
         {route === 'lideres' && <Leaders />}
