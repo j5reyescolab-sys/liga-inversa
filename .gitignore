@@ -1,0 +1,7 @@
+node_modules
+dist
+*.log
+# Grabaciones y configuración local de OBS (pesado / puede contener datos privados)
+grabaciones/
+obs/
+.claude/

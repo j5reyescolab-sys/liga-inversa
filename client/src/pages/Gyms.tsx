@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { Portrait } from '../components/art';
+import { TeamSlots } from '../components/creature';
+import { ActionButton, Drawer, LevelChip, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
+import { MAX_FORTIFICATION, MAX_GYM_LEVEL, TYPE_META } from '../domain/constants';
+import {
+  GYM_STATUS_META,
+  fortAtMax,
+  gymAtMax,
+  gymDefense,
+  gymDifficulty,
+  gymFortifyCost,
+  gymIncomePerTick,
+  gymMultiplier,
+  gymStatus,
+  gymUpgradeCost,
+  leaderDefense,
+} from '../domain/formulas';
+import { useGame } from '../store/GameProvider';
+import type { Route } from '../store/useRoute';
+
+export function Gyms({ go }: { go: (r: Route) => void }) {
+  const { state: s, dispatch } = useGame();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const sel = s.gyms.find((g) => g.id === selectedId) ?? null;
+
+  return (
+    <div>
+      <SectionTitle icon="🏟️" title="Gimnasios" subtitle="Ocho bastiones que los aspirantes deben superar. Mejóralos y revisa sus equipos defensivos." />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {s.gyms.map((g) => {
+          const color = TYPE_META[g.type].color;
+          const leader = s.leaders.find((l) => l.id === g.leaderId)!;
+          const st = GYM_STATUS_META[gymStatus(s, g)];
+          const power = gymDefense(s, g);
+          return (
+            <div key={g.id} onClick={() => setSelectedId(g.id)} className="card card-hover anim-fade overflow-hidden" style={{ ['--accent' as string]: color }}>
+              <div className="relative p-4 pb-3" style={{ background: `linear-gradient(135deg, ${color}33, transparent)` }}>
+                <div className="absolute right-3 top-2 text-5xl opacity-20">{TYPE_META[g.type].icon}</div>
+                <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color }}>Gimnasio {g.number}</div>
+                <div className="font-display text-lg font-extrabold text-white">{g.name}</div>
+                <div className="mt-1 flex items-center gap-2"><TypeBadge type={g.type} /><LevelChip level={g.level} color={color} /></div>
+              </div>
+              <div className="space-y-3 p-4 pt-3">
+                <div className="flex items-center gap-2">
+                  <Portrait look={leader.look} color={color} size={36} />
+                  <div className="text-xs"><div className="font-bold text-white">{leader.name}</div><div className="text-slate-500">Líder · Nv. {leader.level}</div></div>
+                </div>
+                <TeamSlots s={s} leader={leader} compact />
+                <div className="flex justify-between text-xs">
+                  <span style={{ color: st.color }}>● {st.label}</span>
+                  <span className="text-slate-300">⚔️ <b>{power}</b></span>
+                </div>
+                <ProgressBar value={gymDifficulty(power)} max={10} color={color} label={`Dificultad ${gymDifficulty(power)}/10`} height={6} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <Drawer open={!!sel} onClose={() => setSelectedId(null)} accent={sel ? TYPE_META[sel.type].color : undefined}>
+        {sel && (() => {
+          const color = TYPE_META[sel.type].color;
+          const leader = s.leaders.find((l) => l.id === sel.leaderId)!;
+          const inc = gymIncomePerTick(sel);
+          return (
+            <div className="space-y-4">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-widest" style={{ color }}>Gimnasio {sel.number}</div>
+                <h2 className="font-display text-2xl font-extrabold text-white">{sel.name}</h2>
+                <div className="mt-1 flex gap-2"><TypeBadge type={sel.type} /><LevelChip level={sel.level} color={color} /></div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Stat icon="⚔️" label="Defensa" value={gymDefense(s, sel)} />
+                <Stat icon="📈" label="Multip." value={`x${gymMultiplier(sel).toFixed(2)}`} />
+                <Stat icon="🧱" label="Fortif." value={`${sel.fortification}/${MAX_FORTIFICATION}`} />
+                <Stat icon="🛡️" label="Defensas" value={sel.defensesWon} />
+                <Stat icon="💥" label="Brechas" value={sel.breaches} />
+                <Stat icon="🪙" label="Ingreso/ciclo" value={`${inc.oro}${inc.esencia ? ` +${inc.esencia}💎` : ''}`} />
+              </div>
+              <div className="card p-3">
+                <div className="mb-2 flex items-center gap-3">
+                  <Portrait look={leader.look} color={color} size={52} />
+                  <div className="flex-1"><div className="font-bold text-white">{leader.name}</div><div className="text-xs text-slate-400">{leader.title} · Poder {leaderDefense(s, leader)}</div></div>
+                  <button className="btn btn-ghost !py-1 text-xs" onClick={() => go('lideres')}>Gestionar</button>
+                </div>
+                <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
+                <TeamSlots s={s} leader={leader} onRemove={(id) => dispatch({ type: 'unassign', creatureId: id })} onAdd={() => go('coleccion')} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
+                <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
+              </div>
+              <ProgressBar value={sel.level} max={MAX_GYM_LEVEL} color={color} label={`Nivel ${sel.level}/${MAX_GYM_LEVEL}`} />
+              <div className="rounded-lg border border-dashed border-white/15 p-3 text-xs text-slate-500">🔒 Especialización: próximamente (fase de gimnasios avanzados).</div>
+            </div>
+          );
+        })()}
+      </Drawer>
+    </div>
+  );
+}

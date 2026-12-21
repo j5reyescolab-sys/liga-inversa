@@ -1,0 +1,13 @@
+{
+  "name": "liga-inversa",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Juego de navegador: eres el Campeón y diriges la Liga.",
+  "scripts": {
+    "install:all": "npm install --prefix client && npm install --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "build": "npm run build --prefix client && npm run build --prefix server",
+    "typecheck": "npm run typecheck --prefix client && npm run typecheck --prefix server"
+  }
+}

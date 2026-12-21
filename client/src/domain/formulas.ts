@@ -1,0 +1,139 @@
+import {
+  MAX_FORTIFICATION,
+  MAX_GYM_LEVEL,
+  MAX_LEADER_LEVEL,
+  MAX_LEADER_STAT,
+  TEAM_SIZE,
+  TICK_MS,
+} from './constants';
+import type {
+  Challenger,
+  Cost,
+  Creature,
+  GameState,
+  Gym,
+  Leader,
+  LeaderStatKey,
+  Resources,
+} from './types';
+
+// ---- Poder -------------------------------------------------------------
+
+export const creaturePower = (c: Creature): number =>
+  Math.round((c.stats.hp / 3 + c.stats.atk + c.stats.def + c.stats.spd / 2) * (1 + c.level * 0.08));
+
+export const leaderBasePower = (l: Leader): number =>
+  Math.round(l.level * 6 + (l.stats.estrategia + l.stats.resistencia + l.stats.carisma) * 1.5);
+
+export const leaderCreatures = (s: GameState, l: Leader): Creature[] =>
+  l.creatureIds
+    .map((id) => s.creatures.find((c) => c.id === id))
+    .filter((c): c is Creature => !!c);
+
+/** Poder defensivo del líder: él mismo + su equipo (con +20% si coincide la especialidad). */
+export const leaderDefense = (s: GameState, l: Leader): number =>
+  Math.round(
+    leaderBasePower(l) +
+      leaderCreatures(s, l).reduce(
+        (sum, c) => sum + creaturePower(c) * (c.type === l.specialty ? 1.2 : 1),
+        0,
+      ),
+  );
+
+export const gymMultiplier = (g: Gym): number =>
+  1 + (g.level - 1) * 0.1 + g.fortification * 0.08;
+
+export const gymDefense = (s: GameState, g: Gym): number => {
+  const leader = s.leaders.find((l) => l.id === g.leaderId);
+  return leader ? Math.round(leaderDefense(s, leader) * gymMultiplier(g)) : 0;
+};
+
+export const elitePower = (level: number): number => level * 50;
+
+export const challengerPower = (c: Challenger): number =>
+  c.team.reduce((sum, m) => sum + m.power, 0);
+
+/** Defensa que enfrenta un aspirante en su etapa actual (0-7 gym, 8-11 Alto Mando, 12 Campeón). */
+export const defenseAtStage = (s: GameState, stage: number): number => {
+  if (stage < 8) {
+    const gym = s.gyms.find((g) => g.number === stage + 1);
+    return gym ? gymDefense(s, gym) : 0;
+  }
+  if (stage < 12) return elitePower(s.elite[stage - 8]?.level ?? 40);
+  return elitePower(s.champion.level);
+};
+
+export const winChance = (attack: number, defense: number): number =>
+  1 / (1 + Math.exp(-(attack - defense) / Math.max(1, defense * 0.2)));
+
+/** Dificultad defensiva 1-10 aproximada según el poder del gimnasio. */
+export const gymDifficulty = (power: number): number =>
+  Math.max(1, Math.min(10, Math.round((power - 400) / 200)));
+
+// ---- Economía ------------------------------------------------------------
+
+export const gymIncomePerTick = (g: Gym) => ({ oro: g.level * 2, esencia: g.level >= 5 ? 1 : 0 });
+
+export const gymUpgradeCost = (g: Gym): Cost => ({ oro: 80 * g.level * g.level });
+export const gymFortifyCost = (g: Gym): Cost => ({
+  oro: 120 * (g.fortification + 1),
+  esencia: 20 * (g.fortification + 1),
+});
+export const leaderUpgradeCost = (l: Leader): Cost => ({
+  oro: 40 * l.level * l.level,
+  esencia: 10 * l.level,
+});
+export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({
+  esencia: 5 + l.stats[stat],
+});
+export const TRAIN_CREATURE_COST: Cost = { esencia: 10 };
+
+export const canAfford = (r: Resources, cost: Cost): boolean =>
+  (cost.oro ?? 0) <= r.oro && (cost.esencia ?? 0) <= r.esencia;
+
+export const gymAtMax = (g: Gym) => g.level >= MAX_GYM_LEVEL;
+export const fortAtMax = (g: Gym) => g.fortification >= MAX_FORTIFICATION;
+export const leaderAtMax = (l: Leader) => l.level >= MAX_LEADER_LEVEL;
+export const statAtMax = (l: Leader, k: LeaderStatKey) => l.stats[k] >= MAX_LEADER_STAT;
+
+// ---- Experiencia ---------------------------------------------------------
+
+export const creatureXpToNext = (level: number) => 50 + level * 25;
+export const leaderXpToNext = (level: number) => 60 + level * 30;
+
+// ---- Derivados de la Liga --------------------------------------------------
+
+export const leagueLevel = (s: GameState): number =>
+  Math.max(
+    1,
+    Math.floor(s.gyms.reduce((a, g) => a + g.level + g.fortification, 0) / s.gyms.length),
+  );
+
+export const leagueProgress = (s: GameState): number => {
+  const max = s.gyms.length * (MAX_GYM_LEVEL + MAX_FORTIFICATION);
+  return s.gyms.reduce((a, g) => a + g.level + g.fortification, 0) / max;
+};
+
+export type GymStatus = 'operativo' | 'asediado' | 'sin-defensa';
+
+export const gymStatus = (s: GameState, g: Gym): GymStatus => {
+  const leader = s.leaders.find((l) => l.id === g.leaderId);
+  if (!leader || leader.creatureIds.length === 0) return 'sin-defensa';
+  const besieged = s.challengers.some((c) => c.stage === g.number - 1 && c.status === 'combatiendo');
+  return besieged ? 'asediado' : 'operativo';
+};
+
+export const GYM_STATUS_META: Record<GymStatus, { label: string; color: string }> = {
+  operativo: { label: 'Operativo', color: '#4ade80' },
+  asediado: { label: 'En combate', color: '#fb923c' },
+  'sin-defensa': { label: 'Sin defensa', color: '#f87171' },
+};
+
+export const formatDuration = (ticks: number): string => {
+  const secs = Math.floor((ticks * TICK_MS) / 1000);
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}m ${String(s).padStart(2, '0')}s`;
+};
+
+export { TEAM_SIZE };

@@ -1,0 +1,141 @@
+import { TEAM_SIZE, TRAINING_TICKS, TYPE_META } from '../domain/constants';
+import { creaturePower, creatureXpToNext } from '../domain/formulas';
+import type { Creature, GameState, Leader } from '../domain/types';
+import { CreatureArt } from './art';
+import { LevelChip, ProgressBar, RarityBadge, TypeBadge } from './ui';
+
+export const STATUS_META = {
+  available: { label: 'Disponible', color: '#4ade80' },
+  training: { label: 'Entrenando', color: '#fb923c' },
+  assigned: { label: 'Con un líder', color: '#60a5fa' },
+} as const;
+
+export function StatusPill({ c, s }: { c: Creature; s?: GameState }) {
+  const m = STATUS_META[c.status];
+  const leader = s?.leaders.find((l) => l.id === c.leaderId);
+  return (
+    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: `${m.color}22`, color: m.color }}>
+      {c.status === 'assigned' && leader ? `👤 ${leader.name.split(' ')[0]}` : m.label}
+      {c.status === 'training' && ` · ${Math.ceil(((TRAINING_TICKS - c.trainingTicksLeft) / TRAINING_TICKS) * 100)}%`}
+    </span>
+  );
+}
+
+export function CreatureCard({
+  c,
+  s,
+  selected,
+  onClick,
+}: {
+  c: Creature;
+  s: GameState;
+  selected?: boolean;
+  onClick?: () => void;
+}) {
+  const color = TYPE_META[c.type].color;
+  return (
+    <div
+      onClick={onClick}
+      className={`card card-hover anim-fade relative overflow-hidden p-3 ${selected ? 'ring-2' : ''}`}
+      style={{ ['--accent' as string]: color, ...(selected ? { boxShadow: `0 0 0 2px ${color}` } : {}) }}
+    >
+      <div className="absolute inset-x-0 top-0 h-20 opacity-30" style={{ background: `radial-gradient(circle at 50% 0%, ${color}, transparent 70%)` }} />
+      <div className="relative flex justify-between">
+        <RarityBadge rarity={c.rarity} />
+        <LevelChip level={c.level} color={color} />
+      </div>
+      <div className="relative flex justify-center py-1">
+        <CreatureArt id={c.id} type={c.type} size={92} className="anim-float" />
+      </div>
+      <div className="relative text-center font-display text-base font-extrabold text-white">{c.name}</div>
+      <div className="relative mt-1 flex items-center justify-center gap-1.5">
+        <TypeBadge type={c.type} />
+        <StatusPill c={c} s={s} />
+      </div>
+      <div className="relative mt-2">
+        <ProgressBar value={c.xp} max={creatureXpToNext(c.level)} color={color} height={5} />
+      </div>
+    </div>
+  );
+}
+
+export function StatGrid({ c }: { c: Creature }) {
+  const rows: [string, number, string][] = [
+    ['❤️ Vida', c.stats.hp, '#f87171'],
+    ['⚔️ Ataque', c.stats.atk, '#fb923c'],
+    ['🛡️ Defensa', c.stats.def, '#60a5fa'],
+    ['💨 Velocidad', c.stats.spd, '#4ade80'],
+  ];
+  return (
+    <div className="space-y-2">
+      {rows.map(([l, v, col]) => (
+        <div key={l}>
+          <div className="mb-0.5 flex justify-between text-xs text-slate-300">
+            <span>{l}</span>
+            <b>{v}</b>
+          </div>
+          <ProgressBar value={v} max={110} color={col} height={6} />
+        </div>
+      ))}
+      <div className="text-right text-xs text-slate-400">
+        Poder: <b className="text-amber-300">{creaturePower(c)}</b>
+      </div>
+    </div>
+  );
+}
+
+/** Slots del equipo defensivo de un líder (3 huecos). */
+export function TeamSlots({
+  s,
+  leader,
+  onRemove,
+  onAdd,
+  compact,
+}: {
+  s: GameState;
+  leader: Leader;
+  onRemove?: (creatureId: string) => void;
+  onAdd?: () => void;
+  compact?: boolean;
+}) {
+  const members = leader.creatureIds.map((id) => s.creatures.find((c) => c.id === id)).filter((c): c is Creature => !!c);
+  const size = compact ? 48 : 64;
+  return (
+    <div className="flex gap-2">
+      {Array.from({ length: TEAM_SIZE }, (_, i) => {
+        const c = members[i];
+        if (!c) {
+          return (
+            <button
+              key={i}
+              disabled={!onAdd}
+              onClick={onAdd}
+              className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 py-2 text-xs text-slate-500 enabled:hover:border-white/40 enabled:hover:text-slate-200"
+              style={{ minHeight: size + 34 }}
+            >
+              <span className="text-xl">＋</span>
+              Libre
+            </button>
+          );
+        }
+        const color = TYPE_META[c.type].color;
+        return (
+          <div key={c.id} className="relative flex flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5" style={{ border: `1px solid ${color}44` }}>
+            <CreatureArt id={c.id} type={c.type} size={size} />
+            <div className="text-[11px] font-bold text-white">{c.name}</div>
+            <div className="text-[10px] text-slate-400">Nv. {c.level}</div>
+            {onRemove && (
+              <button
+                title="Quitar del equipo"
+                onClick={() => onRemove(c.id)}
+                className="absolute right-1 top-1 rounded-full bg-black/50 px-1.5 text-[10px] text-slate-300 hover:bg-red-500/70"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

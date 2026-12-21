@@ -1,0 +1,166 @@
+// Modelo de dominio. Todo el estado del juego es JSON serializable:
+// así se puede guardar en localStorage hoy y en PostgreSQL mañana.
+
+export type CreatureType =
+  | 'fuego'
+  | 'agua'
+  | 'planta'
+  | 'electrico'
+  | 'roca'
+  | 'sombra'
+  | 'hielo'
+  | 'aire';
+
+export type Rarity = 'comun' | 'rara' | 'epica' | 'legendaria';
+
+export interface Stats {
+  hp: number;
+  atk: number;
+  def: number;
+  spd: number;
+}
+
+export type CreatureStatus = 'available' | 'training' | 'assigned';
+
+export interface Creature {
+  id: string;
+  name: string;
+  type: CreatureType;
+  rarity: Rarity;
+  level: number;
+  xp: number;
+  stats: Stats;
+  status: CreatureStatus;
+  leaderId: string | null;
+  trainingTicksLeft: number;
+}
+
+export type LeaderStatKey = 'estrategia' | 'resistencia' | 'carisma';
+
+export interface Leader {
+  id: string;
+  name: string;
+  title: string;
+  specialty: CreatureType;
+  level: number;
+  xp: number;
+  stats: Record<LeaderStatKey, number>;
+  creatureIds: string[];
+  gymId: string;
+  /** Parámetros del retrato provisional generado. */
+  look: { skin: number; hair: number; style: number };
+}
+
+export interface Gym {
+  id: string;
+  number: number;
+  name: string;
+  type: CreatureType;
+  level: number;
+  /** Nivel de fortificación (mejora defensiva). */
+  fortification: number;
+  leaderId: string;
+  /** Preparado para futuras especializaciones. */
+  specialization: string | null;
+  defensesWon: number;
+  breaches: number;
+}
+
+export interface EliteTeamMember {
+  name: string;
+  type: CreatureType;
+  level: number;
+}
+
+export interface EliteMember {
+  id: string;
+  name: string;
+  title: string;
+  type: CreatureType;
+  level: number;
+  team: EliteTeamMember[];
+  look: { skin: number; hair: number; style: number };
+}
+
+export interface Champion {
+  name: string;
+  title: string;
+  level: number;
+  xp: number;
+  team: EliteTeamMember[];
+}
+
+export interface ChallengerCreature {
+  name: string;
+  type: CreatureType;
+  level: number;
+  power: number;
+}
+
+export type ChallengerStatus = 'avanzando' | 'combatiendo' | 'recuperando';
+
+export interface Challenger {
+  id: string;
+  name: string;
+  title: string;
+  difficulty: number;
+  look: { skin: number; hair: number; style: number };
+  team: ChallengerCreature[];
+  /** 0-7 gimnasios, 8-11 Alto Mando, 12 Campeón. */
+  stage: number;
+  maxStage: number;
+  status: ChallengerStatus;
+  statusTicks: number;
+  ticksActive: number;
+  attempts: number;
+  defeats: number;
+}
+
+export type LogKind = 'defensa' | 'derrota' | 'avance' | 'mejora' | 'liga' | 'sistema';
+
+export interface LogEntry {
+  id: string;
+  ts: number;
+  kind: LogKind;
+  text: string;
+}
+
+export interface Resources {
+  oro: number;
+  esencia: number;
+  honor: number;
+}
+
+export interface GameState {
+  version: number;
+  leagueName: string;
+  resources: Resources;
+  creatures: Creature[];
+  leaders: Leader[];
+  gyms: Gym[];
+  elite: EliteMember[];
+  champion: Champion;
+  challengers: Challenger[];
+  log: LogEntry[];
+  tick: number;
+  logCounter: number;
+  challengerCounter: number;
+  lastSavedAt: number;
+  totals: { defensesWon: number; leagueBreaches: number; challengersDefeated: number };
+}
+
+export interface Cost {
+  oro?: number;
+  esencia?: number;
+}
+
+export type GameAction =
+  | { type: 'assign'; creatureId: string; leaderId: string }
+  | { type: 'unassign'; creatureId: string }
+  | { type: 'upgradeGym'; gymId: string }
+  | { type: 'fortifyGym'; gymId: string }
+  | { type: 'upgradeLeader'; leaderId: string }
+  | { type: 'trainLeaderStat'; leaderId: string; stat: LeaderStatKey }
+  | { type: 'trainCreature'; creatureId: string }
+  | { type: 'tick'; count: number }
+  | { type: 'reset' };
