@@ -1,7 +1,7 @@
 import { Portrait } from '../components/art';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
-import { GYM_STATUS_META, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
+import { GYM_STATUS_META, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
 import { useGame } from '../store/GameProvider';
@@ -33,12 +33,13 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
           ['⚔️', 'Aspirantes activos', s.challengers.length, '#fb923c'],
           ['🏟️', 'Gimnasios', s.gyms.length, '#a78bfa'],
           ['🐾', 'Criaturas', s.creatures.length, '#4ade80'],
           ['🏅', 'Honor', s.resources.honor, '#f0abfc'],
+          ['⏱️', s.totals.leagueBreaches ? 'Tiempo medio en superarte' : 'Nadie te ha superado', s.totals.leagueBreaches ? formatDuration(Math.round(s.totals.clearTicksTotal / s.totals.leagueBreaches)) : '—', '#fbbf24'],
         ].map(([icon, label, value, color]) => (
           <div key={label as string} className="card p-4">
             <div className="text-2xl">{icon}</div>

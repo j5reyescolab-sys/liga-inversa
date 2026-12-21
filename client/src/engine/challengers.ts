@@ -10,7 +10,7 @@ const BEASTS = ['Zarpín', 'Colmilo', 'Ratuxo', 'Pluvia', 'Ferrón', 'Lumía', '
 const pick = <T,>(arr: T[], rng: () => number): T => arr[Math.floor(rng() * arr.length)];
 
 /** Poder total aproximado de un aspirante según su dificultad (1-10). */
-export const challengerTargetPower = (difficulty: number) => 500 + difficulty * 260;
+export const challengerTargetPower = (difficulty: number) => 500 + difficulty * 380;
 
 export function createChallenger(state: GameState, rng: () => number, difficulty: number): Challenger {
   state.challengerCounter += 1;

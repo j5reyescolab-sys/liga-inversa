@@ -18,9 +18,16 @@ import { addCreatureXp, addLeaderXp, tickTraining } from './actions';
 import { beastName, createChallenger, pickCounterTypes } from './challengers';
 import { pushLog } from './log';
 
-const BATTLE_TICKS = 3;
-const RECOVER_TICKS = 5;
-const MAX_DEFEATS = 3;
+const BATTLE_TICKS = 5;
+const RECOVER_TICKS = 8;
+/** Paciencia de un aspirante: los más hábiles aguantan más derrotas. */
+const maxDefeats = (ch: Challenger) => 3 + Math.floor(ch.difficulty / 3);
+/** Cada derrota enseña algo: el equipo sube un poco. */
+const learnFromDefeat = (ch: Challenger) =>
+  ch.team.forEach((m) => {
+    m.level += 1;
+    m.power = Math.round(m.power * 1.025);
+  });
 
 export type Rng = () => number;
 
@@ -30,8 +37,9 @@ export function resolveBattle(attack: number, defense: number, rng: Rng): boolea
 }
 
 function spawnReplacement(s: GameState, rng: Rng) {
-  const base = Math.max(1, Math.min(8, Math.round(leagueLevel(s) / 1.5)));
-  const difficulty = Math.max(1, Math.min(10, base + Math.floor(rng() * 3) - 1));
+  // Los aspirantes crecen despacio con la Liga: mejorarla tiene que compensar.
+  const base = Math.max(1, Math.min(8, 2 + Math.floor((leagueLevel(s) - 6) / 5)));
+  const difficulty = Math.max(1, Math.min(10, base + Math.floor(rng() * 4) - 1));
   const ch = createChallenger(s, rng, difficulty);
   s.challengers.push(ch);
   pushLog(s, 'sistema', `${ch.name} (${ch.title}) llega a la Liga.`);
@@ -98,11 +106,12 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       pushLog(s, 'avance', `${ch.name} se abre paso ante ${guard.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
     } else {
       ch.defeats += 1;
+      learnFromDefeat(ch);
       addCreatureXp(guard, 14);
       s.resources.oro += 20;
       s.resources.honor += 1;
       pushLog(s, 'defensa', `${guard.name} frena a ${ch.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
-      if (ch.defeats >= MAX_DEFEATS) {
+      if (ch.defeats >= maxDefeats(ch)) {
         s.totals.challengersDefeated += 1;
         pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas.`);
         return 'removed';
@@ -125,7 +134,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
         return 'ok';
       }
     }
-    if (guard) {
+    if (ch.stage >= 1 && ch.crossed !== ch.stage) {
       ch.status = 'cruzando';
       ch.statusTicks = CROSS_TICKS;
       return 'ok';
@@ -155,6 +164,8 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     });
     if (ch.stage >= STAGE_COUNT) {
       s.totals.leagueBreaches += 1;
+      s.totals.clearTicksTotal += ch.ticksActive;
+      s.totals.fastestClear = s.totals.fastestClear === null ? ch.ticksActive : Math.min(s.totals.fastestClear, ch.ticksActive);
       s.resources.honor = Math.max(0, s.resources.honor - 15);
       pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera y derrotado al Campeón! Hay que reforzar las defensas.`);
       return 'removed';
@@ -163,8 +174,9 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   } else {
     rewardDefense(s, ch);
     ch.defeats += 1;
+    learnFromDefeat(ch);
     pushLog(s, 'defensa', `${stageName} resiste el asalto de ${ch.name}.`);
-    if (ch.defeats >= MAX_DEFEATS) {
+    if (ch.defeats >= maxDefeats(ch)) {
       s.totals.challengersDefeated += 1;
       pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas.`);
       return 'removed';

@@ -166,7 +166,15 @@ export interface GameState {
   logCounter: number;
   challengerCounter: number;
   lastSavedAt: number;
-  totals: { defensesWon: number; leagueBreaches: number; challengersDefeated: number };
+  totals: {
+    defensesWon: number;
+    leagueBreaches: number;
+    challengersDefeated: number;
+    /** Suma de ciclos que tardaron los aspirantes que superaron la Liga. */
+    clearTicksTotal: number;
+    /** Menor número de ciclos en que un aspirante superó la Liga. */
+    fastestClear: number | null;
+  };
 }
 
 export interface Cost {

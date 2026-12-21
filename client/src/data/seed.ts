@@ -183,7 +183,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     logCounter: 0,
     challengerCounter: 0,
     lastSavedAt: Date.now(),
-    totals: { defensesWon: 0, leagueBreaches: 0, challengersDefeated: 0 },
+    totals: { defensesWon: 0, leagueBreaches: 0, challengersDefeated: 0, clearTicksTotal: 0, fastestClear: null },
   };
   const diffs = [1, 2, 2, 3, 4];
   diffs.forEach((d, i) => {

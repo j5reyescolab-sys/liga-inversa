@@ -9,15 +9,15 @@ export const MAX_LEADER_STAT = 99;
 export const TEAM_SIZE = 3; // huecos base de un gimnasio
 export const MAX_TEAM_SIZE = 6;
 export const MAX_MOVES = 3; // 1 innato + 2 enseñados
-export const ADAPT_TICKS = 10; // lo que tarda un aspirante en rehacer su equipo
+export const ADAPT_TICKS = 15; // lo que tarda un aspirante en rehacer su equipo
 export const MAX_CHALLENGERS = 5;
 export const GUARD_POWER_MULT = 4; // un guardián del camino pelea solo contra todo el equipo
-export const CROSS_TICKS = 2;
+export const CROSS_TICKS = 3;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v3';
-export const SAVE_VERSION = 3;
+export const SAVE_KEY = 'liga-inversa:save:v4';
+export const SAVE_VERSION = 4;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;

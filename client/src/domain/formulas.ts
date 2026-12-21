@@ -44,7 +44,7 @@ export const leaderDefense = (s: GameState, l: Leader): number =>
   );
 
 export const gymMultiplier = (g: Gym): number =>
-  1 + (g.level - 1) * 0.1 + g.fortification * 0.08;
+  1 + (g.level - 1) * 0.15 + g.fortification * 0.12;
 
 export const gymDefense = (s: GameState, g: Gym): number => {
   const leader = s.leaders.find((l) => l.id === g.leaderId);
@@ -52,6 +52,9 @@ export const gymDefense = (s: GameState, g: Gym): number => {
 };
 
 export const elitePower = (level: number): number => level * 50;
+
+/** El Alto Mando y el Campeón crecen con la Liga (aún no son mejorables por el jugador). */
+export const eliteLevelFor = (s: GameState, base: number): number => base + (leagueLevel(s) - 6);
 
 export const challengerPower = (c: Challenger): number =>
   c.team.reduce((sum, m) => sum + m.power, 0);
@@ -62,8 +65,8 @@ export const defenseAtStage = (s: GameState, stage: number): number => {
     const gym = s.gyms.find((g) => g.number === stage + 1);
     return gym ? gymDefense(s, gym) : 0;
   }
-  if (stage < 12) return elitePower(s.elite[stage - 8]?.level ?? 40);
-  return elitePower(s.champion.level);
+  if (stage < 12) return elitePower(eliteLevelFor(s, s.elite[stage - 8]?.level ?? 40));
+  return elitePower(eliteLevelFor(s, s.champion.level));
 };
 
 // ---- Tipos y estrategia ------------------------------------------------------
@@ -112,7 +115,8 @@ export const obstaclePower = (s: GameState, ch: Challenger): number => {
 
 export const typeAdvantage = (s: GameState, ch: Challenger): number => {
   const f = matchupFactor(ch.team.map((m) => m.type), currentDefenders(s, ch));
-  return Math.max(0.5, Math.min(2.2, f));
+  // El emparejamiento de tipos pesa, pero sin anular lo que cuestan las mejoras.
+  return Math.max(0.65, Math.min(1.6, 1 + 0.5 * (f - 1)));
 };
 
 export const winChance = (attack: number, defense: number): number =>

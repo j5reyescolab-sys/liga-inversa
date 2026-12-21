@@ -31,3 +31,14 @@ server/src      API REST (Express + TS) con rutas stub y bus de eventos listo pa
 
 Para conectar el backend: implementar otro `GameRepository` que hable con `/api/league/state`.
 El motor de combate se enchufará en `engine/simulation.ts → resolveBattle`.
+
+## Equilibrio
+
+`npx tsx client/tools/balance.ts` simula 2 horas de juego con tres bots (pasivo, mejorador, estratega)
+y muestra cuántas veces se supera la Liga. Resultado actual (media de 6 partidas):
+
+| Bot | Liga superada cada 2 h |
+| --- | --- |
+| Pasivo (no hace nada) | ~9 veces |
+| Mejorador (solo sube niveles) | ~3 veces |
+| Estratega (guardianes, equipos, tipos) | ~0,5 veces |
