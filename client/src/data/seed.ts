@@ -143,6 +143,15 @@ const trainee = creatures.find((x) => x.id === 'cr-3')!;
 trainee.status = 'training';
 trainee.trainingTicksLeft = 8;
 
+// Mini combates de ruta: un guardián en cada tramo entre etapas (12), ya desde el inicio.
+creatures
+  .filter((x) => x.status === 'available')
+  .slice(0, 12)
+  .forEach((x, i) => {
+    x.status = 'guarding';
+    x.guardSegment = i + 1;
+  });
+
 const team = (rows: [string, CreatureType, number][]) =>
   rows.map(([name, type, level]) => ({ name, type, level }));
 
@@ -178,7 +187,9 @@ export function createInitialState(rng: () => number = Math.random): GameState {
       avatar: { ...DEFAULT_AVATAR, skin: 3, hairStyle: 8, hairColor: HAIR_COLORS[8], eyeStyle: 3, eyeColor: '#d97706', brows: 1, mouth: 3, outfit: 6, outfitColor: OUTFIT_COLORS[0], head: 0, face: 2, neck: 1, bg: '#7f1d1d' },
     },
     introDone: false,
-    resources: { oro: 1500, esencia: 120, honor: 0 },
+    resources: { gemas: 0, honor: 0 },
+    nextArrival: 0,
+    pendingReward: null,
     creatures: structuredClone(creatures),
     leaders: structuredClone(leaders),
     gyms: structuredClone(gyms),
@@ -192,20 +203,16 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     lastSavedAt: Date.now(),
     totals: { defensesWon: 0, leagueBreaches: 0, challengersDefeated: 0, clearTicksTotal: 0, fastestClear: null },
   };
-  const diffs = [1, 2, 2, 3, 4];
-  diffs.forEach((d, i) => {
-    const ch = createChallenger(state, rng, d);
-    ch.stage = Math.min(i, 3);
-    ch.crossed = ch.stage;
-    ch.maxStage = ch.stage;
-    ch.ticksActive = 30 + i * 12;
-    state.challengers.push(ch);
-  });
+  // El primer aspirante es el tutorial: siempre gana, y de ahí salen tus primeras gemas.
+  const first = createChallenger(state, rng, 5);
+  first.fated = true;
+  first.title = 'Primer aspirante';
+  state.challengers.push(first);
   state.log.push({
     id: 'log-0',
     ts: Date.now(),
     kind: 'sistema',
-    text: 'Rael el Imparable te derrotó en tu propio estadio. Esta vez, la Liga será otra.',
+    text: 'Un aspirante llega a tu Liga. Míralo avanzar: cuando te supere, recibirás gemas para empezar a reforzarla.',
   });
   return state;
 }

@@ -1,62 +1,83 @@
 // Banco de pruebas de equilibrio: `npx tsx tools/balance.ts`
+// Simula 4 horas de campaña (aspirantes uno a uno, gemas solo al ser superado) con tres bots.
 import { createInitialState } from '../src/data/seed';
 import { runTick } from '../src/engine/simulation';
 import { gameReducer } from '../src/engine/reducer';
-import { gymUpgradeCost, gymFortifyCost, leaderUpgradeCost, canAfford, typeAdvantage } from '../src/domain/formulas';
-import type { GameState } from '../src/domain/types';
+import { CREATURE_TYPES } from '../src/domain/constants';
+import { gymUpgradeCost, gymFortifyCost, leaderUpgradeCost, leaderStatCost, statTrainCost, learnMoveCost, teamExpandCost } from '../src/domain/formulas';
+import type { GameAction, GameState } from '../src/domain/types';
 
 const mulberry = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 type Bot = (s: GameState) => GameState;
 const passive: Bot = (s) => s;
-const upgrader: Bot = (s) => {
-  for (let i = 0; i < 6; i++) {
-    const opts: { cost: number; a: any }[] = [];
+
+function spendCheapest(s: GameState, strategic: boolean): GameState {
+  for (let i = 0; i < 20; i++) {
+    const opts: { cost: number; a: GameAction }[] = [];
     for (const g of s.gyms) {
-      opts.push({ cost: gymUpgradeCost(g).oro ?? 0, a: { type: 'upgradeGym', gymId: g.id } });
-      opts.push({ cost: gymFortifyCost(g).oro ?? 0, a: { type: 'fortifyGym', gymId: g.id } });
+      opts.push({ cost: gymUpgradeCost(g).gemas ?? 0, a: { type: 'upgradeGym', gymId: g.id } });
+      opts.push({ cost: gymFortifyCost(g).gemas ?? 0, a: { type: 'fortifyGym', gymId: g.id } });
+      if (strategic) opts.push({ cost: teamExpandCost(g).gemas ?? 0, a: { type: 'expandGymTeam', gymId: g.id } });
     }
-    for (const l of s.leaders) opts.push({ cost: leaderUpgradeCost(l).oro ?? 0, a: { type: 'upgradeLeader', leaderId: l.id } });
+    for (const l of s.leaders) {
+      opts.push({ cost: leaderUpgradeCost(l).gemas ?? 0, a: { type: 'upgradeLeader', leaderId: l.id } });
+      for (const k of ['estrategia', 'resistencia', 'carisma'] as const) opts.push({ cost: leaderStatCost(l, k).gemas ?? 0, a: { type: 'trainLeaderStat', leaderId: l.id, stat: k } });
+    }
+    for (const c of s.creatures.filter((x) => x.status === 'assigned')) {
+      for (const k of ['hp', 'atk', 'def', 'spd'] as const) opts.push({ cost: statTrainCost(c, k).gemas ?? 0, a: { type: 'trainStat', creatureId: c.id, stat: k } });
+      if (strategic && c.moves.length < 3) {
+        const t = CREATURE_TYPES.find((x) => !c.moves.includes(x))!;
+        opts.push({ cost: learnMoveCost(c).gemas ?? 0, a: { type: 'learnMove', creatureId: c.id, moveType: t } });
+      }
+    }
     opts.sort((x, y) => x.cost - y.cost);
     let did = false;
     for (const o of opts) { const n = gameReducer(s, o.a); if (n !== s) { s = n; did = true; break; } }
     if (!did) break;
   }
-  return s;
-};
-const strategist: Bot = (s) => {
-  s = upgrader(s);
-  // guardianes con la mejor ventaja de tipos en los tramos libres
-  const free = s.creatures.filter((c) => c.status === 'available');
-  for (let seg = 1; seg <= 12 && free.length; seg++) {
-    if (s.creatures.some((c) => c.status === 'guarding' && c.guardSegment === seg)) continue;
-    const c = free.shift()!;
-    s = gameReducer(s, { type: 'placeGuard', creatureId: c.id, segment: seg });
+  if (strategic) {
+    for (const l of s.leaders) for (const c of s.creatures.filter((x) => x.status === 'available')) s = gameReducer(s, { type: 'assign', creatureId: c.id, leaderId: l.id });
+    const free = s.creatures.filter((c) => c.status === 'available');
+    for (let seg = 1; seg <= 12 && free.length; seg++) {
+      if (s.creatures.some((c) => c.status === 'guarding' && c.guardSegment === seg)) continue;
+      s = gameReducer(s, { type: 'placeGuard', creatureId: free.shift()!.id, segment: seg });
+    }
   }
-  // ampliar equipos
-  for (const g of s.gyms) s = gameReducer(s, { type: 'expandGymTeam', gymId: g.id });
-  for (const c of s.creatures) if (c.status === 'available') s = gameReducer(s, { type: 'trainCreature', creatureId: c.id });
-  // rellenar huecos
-  for (const l of s.leaders) for (const c of s.creatures.filter((x) => x.status === 'available')) s = gameReducer(s, { type: 'assign', creatureId: c.id, leaderId: l.id });
   return s;
-};
+}
+const upgrader: Bot = (s) => spendCheapest(s, false);
+const strategist: Bot = (s) => spendCheapest(s, true);
 
-function run(name: string, bot: Bot, seeds = 6, ticks = 3600) {
-  let br = 0, def = 0, sum = 0, fast: number[] = [], honor = 0;
+function run(name: string, bot: Bot, seeds = 5, ticks = 7200) {
+  const firstClearMin: number[] = [], allClears: number[] = [], clearCounts: number[] = [], gives: number[] = [], gems: number[] = [];
+  const timeline: number[][] = [];
   for (let k = 0; k < seeds; k++) {
-    const rng = mulberry(1000 + k);
+    const rng = mulberry(2000 + k);
     let s = createInitialState(rng);
+    s.introDone = true;
+    let last = 0;
+    const times: number[] = [];
+    let earned = 0;
     for (let t = 0; t < ticks; t++) {
+      const g0 = s.resources.gemas;
       runTick(s, rng);
+      if (s.resources.gemas > g0) earned += s.resources.gemas - g0;
+      if (s.totals.leagueBreaches > last) { last = s.totals.leagueBreaches; times.push((s.pendingReward!.ticks * 2) / 60); s.pendingReward = null; }
       if (t % 30 === 0) s = bot(s);
     }
-    br += s.totals.leagueBreaches; def += s.totals.defensesWon; sum += s.totals.clearTicksTotal; honor += s.resources.honor;
-    if (s.totals.fastestClear !== null) fast.push(s.totals.fastestClear);
+    if (times.length) firstClearMin.push(times[0]);
+    allClears.push(...times);
+    clearCounts.push(times.length);
+    gives.push(s.totals.challengersDefeated);
+    gems.push(earned);
+    timeline.push(times);
   }
-  const avgClear = br ? sum / br : NaN;
-  console.log(`${name.padEnd(11)} brechas/2h=${(br / seeds).toFixed(1)}  defensas=${Math.round(def / seeds)}  media_superar=${isNaN(avgClear) ? '-' : Math.round(avgClear * 2 / 60) + ' min'}  mejor=${fast.length ? Math.round(Math.min(...fast) * 2 / 60) + ' min' : '-'}  honor=${Math.round(honor / seeds)}`);
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+  const f = (n: number) => (isNaN(n) ? '-' : n.toFixed(1));
+  const nth = (i: number) => f(avg(timeline.filter((t) => t[i] !== undefined).map((t) => t[i])));
+  console.log(`${name.padEnd(10)} superada=${f(avg(clearCounts))}x/4h  1ª=${f(avg(firstClearMin))}min  media=${f(avg(allClears))}min  [2ª=${nth(1)} 3ª=${nth(2)} 5ª=${nth(4)} 8ª=${nth(7)}]  abandonos=${f(avg(gives))}  gemas=${Math.round(avg(gems))}`);
 }
 run('pasivo', passive);
 run('mejorador', upgrader);
 run('estratega', strategist);
-void typeAdvantage;

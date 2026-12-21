@@ -17,8 +17,8 @@ export const CROSS_TICKS = 3;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v6';
-export const SAVE_VERSION = 6;
+export const SAVE_KEY = 'liga-inversa:save:v7';
+export const SAVE_VERSION = 7;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;
@@ -77,3 +77,43 @@ export const STAGE_NAMES = [
   'Alto Mando IV',
   'Campeón',
 ];
+
+/** Cada cuántos ciclos llega un aspirante nuevo cuando faltan en la Liga. */
+export const ARRIVAL_DELAY = 45;
+
+/** Aspirantes simultáneos: uno al principio, más a medida que te superan. */
+export const maxActiveChallengers = (clears: number): number => Math.min(3, 1 + Math.floor(clears / 4));
+
+/** Recompensas en gemas. */
+export const clearReward = (minutes: number, difficulty: number): number =>
+  Math.round((300 + 60 * minutes) * (0.6 + 0.2 * difficulty));
+export const giveUpReward = (stage: number, difficulty: number): number =>
+  Math.round((10 + 5 * stage) * (0.6 + 0.2 * difficulty));
+
+export type Feature =
+  | 'teamEdit'
+  | 'gymLevel'
+  | 'creatureTrain'
+  | 'leaderLevel'
+  | 'fortify'
+  | 'leaderStats'
+  | 'moves'
+  | 'creatureStats'
+  | 'guardians'
+  | 'teamExpand'
+  | 'gymType';
+
+/** Veces que la Liga debe ser superada para desbloquear cada mejora. */
+export const FEATURE_UNLOCKS: Record<Feature, { clears: number; label: string }> = {
+  teamEdit: { clears: 1, label: 'Cambiar los equipos defensivos' },
+  gymLevel: { clears: 1, label: 'Subir el nivel de los gimnasios' },
+  creatureTrain: { clears: 2, label: 'Entrenar criaturas' },
+  leaderLevel: { clears: 2, label: 'Subir el nivel de los líderes' },
+  fortify: { clears: 2, label: 'Fortificar gimnasios' },
+  leaderStats: { clears: 3, label: 'Mejorar atributos de los líderes' },
+  moves: { clears: 3, label: 'Enseñar y olvidar ataques' },
+  creatureStats: { clears: 4, label: 'Entrenar estadísticas de criaturas' },
+  guardians: { clears: 2, label: 'Cambiar los guardianes de los mini combates' },
+  teamExpand: { clears: 5, label: 'Ampliar el equipo con más huecos' },
+  gymType: { clears: 6, label: 'Cambiar el tipo de un gimnasio' },
+};

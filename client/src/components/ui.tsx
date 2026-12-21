@@ -83,16 +83,17 @@ export function SectionTitle({ icon, title, subtitle, right }: { icon: string; t
 }
 
 export function CostLabel({ cost, resources }: { cost: Cost; resources: Resources }) {
+  const gemas = cost.gemas ?? 0;
   return (
     <span className="inline-flex gap-2 text-[12px] font-bold">
-      {cost.oro != null && (
-        <span className={cost.oro > resources.oro ? 'text-red-400' : 'text-amber-300'}>🪙 {cost.oro.toLocaleString('es')}</span>
-      )}
-      {cost.esencia != null && (
-        <span className={cost.esencia > resources.esencia ? 'text-red-400' : 'text-cyan-300'}>💎 {cost.esencia}</span>
-      )}
+      <span className={gemas > resources.gemas ? 'text-red-400' : 'text-cyan-300'}>💎 {gemas.toLocaleString('es')}</span>
     </span>
   );
+}
+
+/** Aviso de mejora bloqueada. */
+export function LockNote({ text }: { text: string }) {
+  return <div className="rounded-lg border border-dashed border-white/15 bg-black/20 px-3 py-2 text-xs text-slate-400">🔒 {text}</div>;
 }
 
 export function ActionButton({
@@ -102,6 +103,7 @@ export function ActionButton({
   onClick,
   disabled,
   maxed,
+  lock,
   variant = 'primary',
 }: {
   label: string;
@@ -110,18 +112,23 @@ export function ActionButton({
   onClick: () => void;
   disabled?: boolean;
   maxed?: boolean;
+  /** Texto del candado; si existe, el botón está bloqueado. */
+  lock?: string | null;
   variant?: 'primary' | 'gold';
 }) {
   const afford = canAfford(resources, cost);
   return (
-    <button
-      className={`btn w-full flex-col !gap-0.5 ${variant === 'gold' ? 'btn-gold' : ''}`}
-      disabled={maxed || disabled || !afford}
-      onClick={onClick}
-    >
-      <span>{maxed ? `${label} (máx.)` : label}</span>
-      {!maxed && <CostLabel cost={cost} resources={resources} />}
-    </button>
+    <div>
+      <button
+        className={`btn w-full flex-col !gap-0.5 ${variant === 'gold' ? 'btn-gold' : ''}`}
+        disabled={!!lock || maxed || disabled || !afford}
+        onClick={onClick}
+      >
+        <span>{lock ? `🔒 ${label}` : maxed ? `${label} (máx.)` : label}</span>
+        {!maxed && !lock && <CostLabel cost={cost} resources={resources} />}
+      </button>
+      {lock && <div className="mt-1 text-center text-[10px] leading-tight text-slate-500">{lock}</div>}
+    </div>
   );
 }
 

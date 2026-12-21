@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
-import { ActionButton, Drawer, SectionTitle } from '../components/ui';
+import { ActionButton, Drawer, LockNote, SectionTitle } from '../components/ui';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
-import { TRAIN_CREATURE_COST, specialtyBonus, teamSizeOf } from '../domain/formulas';
+import { TRAIN_CREATURE_COST, isUnlocked, lockText, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -47,9 +47,10 @@ export function Collection() {
           <CreatureDetailBody c={sel} s={s} dispatch={dispatch}>
             {sel.status === 'available' && (
               <>
-                <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
+                <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} lock={lockText(s, 'creatureTrain')} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
                 <div>
                   <div className="mb-2 text-sm font-bold text-white">Asignar a un líder</div>
+                  {!isUnlocked(s, 'teamEdit') && <div className="mb-2"><LockNote text={lockText(s, 'teamEdit') ?? ''} /></div>}
                   <div className="space-y-1.5">
                     {s.leaders.map((l) => {
                       const size = teamSizeOf(s, l);
@@ -58,7 +59,7 @@ export function Collection() {
                       return (
                         <button
                           key={l.id}
-                          disabled={full}
+                          disabled={full || !isUnlocked(s, 'teamEdit')}
                           onClick={() => dispatch({ type: 'assign', creatureId: sel.id, leaderId: l.id })}
                           className="flex w-full items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left text-sm enabled:hover:bg-white/10 disabled:opacity-40"
                         >
@@ -72,10 +73,10 @@ export function Collection() {
               </>
             )}
             {sel.status === 'assigned' && (
-              <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'unassign', creatureId: sel.id })}>↩ Retirar del equipo del líder</button>
+              <button className="btn btn-ghost w-full" disabled={!isUnlocked(s, 'teamEdit')} onClick={() => dispatch({ type: 'unassign', creatureId: sel.id })}>↩ Retirar del equipo del líder</button>
             )}
             {sel.status === 'guarding' && (
-              <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
+              <button className="btn btn-ghost w-full" disabled={!isUnlocked(s, 'guardians')} onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
             )}
             {sel.status === 'training' && <p className="rounded-lg bg-orange-500/10 p-3 text-center text-sm text-orange-300">Entrenando… volverá a estar disponible en unos ciclos.</p>}
           </CreatureDetailBody>

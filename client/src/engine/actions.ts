@@ -1,6 +1,8 @@
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
 import { MAX_MOVES, MAX_TEAM_SIZE, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import type { Feature } from '../domain/constants';
+import { isUnlocked } from '../domain/formulas';
 import { MAX_LEADER_LEVEL } from '../domain/constants';
 import {
   TRAIN_CREATURE_COST,
@@ -25,12 +27,14 @@ import type { AvatarConfig } from '../domain/avatar';
 import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey, Stats } from '../domain/types';
 import { pushLog } from './log';
 
+const locked = (s: GameState, f: Feature) => !isUnlocked(s, f);
+
 const pay = (s: GameState, cost: Cost) => {
-  s.resources.oro -= cost.oro ?? 0;
-  s.resources.esencia -= cost.esencia ?? 0;
+  s.resources.gemas -= cost.gemas ?? 0;
 };
 
 export function assignCreature(s: GameState, creatureId: string, leaderId: string): boolean {
+  if (locked(s, 'teamEdit')) return false;
   const cr = s.creatures.find((c) => c.id === creatureId);
   const ld = s.leaders.find((l) => l.id === leaderId);
   if (!cr || !ld || cr.status !== 'available' || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
@@ -42,6 +46,7 @@ export function assignCreature(s: GameState, creatureId: string, leaderId: strin
 }
 
 export function unassignCreature(s: GameState, creatureId: string): boolean {
+  if (locked(s, 'teamEdit')) return false;
   const cr = s.creatures.find((c) => c.id === creatureId);
   if (!cr || cr.status !== 'assigned' || !cr.leaderId) return false;
   const ld = s.leaders.find((l) => l.id === cr.leaderId);
@@ -53,6 +58,7 @@ export function unassignCreature(s: GameState, creatureId: string): boolean {
 }
 
 export function upgradeGym(s: GameState, gymId: string): boolean {
+  if (locked(s, 'gymLevel')) return false;
   const g = s.gyms.find((x) => x.id === gymId);
   if (!g || gymAtMax(g)) return false;
   const cost = gymUpgradeCost(g);
@@ -64,6 +70,7 @@ export function upgradeGym(s: GameState, gymId: string): boolean {
 }
 
 export function fortifyGym(s: GameState, gymId: string): boolean {
+  if (locked(s, 'fortify')) return false;
   const g = s.gyms.find((x) => x.id === gymId);
   if (!g || fortAtMax(g)) return false;
   const cost = gymFortifyCost(g);
@@ -103,6 +110,7 @@ export function addCreatureXp(cr: Creature, amount: number): boolean {
 }
 
 export function upgradeLeader(s: GameState, leaderId: string): boolean {
+  if (locked(s, 'leaderLevel')) return false;
   const l = s.leaders.find((x) => x.id === leaderId);
   if (!l || leaderAtMax(l)) return false;
   const cost = leaderUpgradeCost(l);
@@ -114,6 +122,7 @@ export function upgradeLeader(s: GameState, leaderId: string): boolean {
 }
 
 export function trainLeaderStat(s: GameState, leaderId: string, stat: LeaderStatKey): boolean {
+  if (locked(s, 'leaderStats')) return false;
   const l = s.leaders.find((x) => x.id === leaderId);
   if (!l || statAtMax(l, stat)) return false;
   const cost = leaderStatCost(l, stat);
@@ -125,6 +134,7 @@ export function trainLeaderStat(s: GameState, leaderId: string, stat: LeaderStat
 }
 
 export function trainCreature(s: GameState, creatureId: string): boolean {
+  if (locked(s, 'creatureTrain')) return false;
   const cr = s.creatures.find((c) => c.id === creatureId);
   if (!cr || cr.status !== 'available' || !canAfford(s.resources, TRAIN_CREATURE_COST)) return false;
   pay(s, TRAIN_CREATURE_COST);
@@ -150,6 +160,7 @@ export function tickTraining(s: GameState): void {
 
 /** Estrategia: reconvertir un gimnasio a otro tipo (el líder se especializa en él). */
 export function changeGymType(s: GameState, gymId: string, newType: CreatureType): boolean {
+  if (locked(s, 'gymType')) return false;
   const g = s.gyms.find((x) => x.id === gymId);
   if (!g || g.type === newType) return false;
   const cost = gymTypeChangeCost(g);
@@ -165,6 +176,7 @@ export function changeGymType(s: GameState, gymId: string, newType: CreatureType
 
 /** Estrategia: un hueco más en el equipo defensivo ("una criatura extra"). */
 export function expandGymTeam(s: GameState, gymId: string): boolean {
+  if (locked(s, 'teamExpand')) return false;
   const g = s.gyms.find((x) => x.id === gymId);
   if (!g || g.teamSize >= MAX_TEAM_SIZE) return false;
   const cost = teamExpandCost(g);
@@ -177,6 +189,7 @@ export function expandGymTeam(s: GameState, gymId: string): boolean {
 
 /** Estrategia: enseñar un ataque de otro tipo (cubre debilidades y sorprende al aspirante). */
 export function learnMove(s: GameState, creatureId: string, moveType: CreatureType): boolean {
+  if (locked(s, 'moves')) return false;
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.moves.includes(moveType) || c.moves.length >= MAX_MOVES) return false;
   const cost = learnMoveCost(c);
@@ -188,6 +201,7 @@ export function learnMove(s: GameState, creatureId: string, moveType: CreatureTy
 }
 
 export function forgetMove(s: GameState, creatureId: string, moveType: CreatureType): boolean {
+  if (locked(s, 'moves')) return false;
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.moves[0] === moveType || !c.moves.includes(moveType)) return false;
   c.moves = c.moves.filter((m) => m !== moveType);
@@ -209,6 +223,7 @@ export function setProfile(s: GameState, name: string, leagueName: string, avata
 
 /** Mapa: un guardián vigila un tramo del camino (1-12 = camino hacia la etapa N). */
 export function placeGuard(s: GameState, creatureId: string, segment: number): boolean {
+  if (locked(s, 'guardians')) return false;
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.status !== 'available' || segment < 1 || segment > 12) return false;
   if (s.creatures.some((x) => x.status === 'guarding' && x.guardSegment === segment)) return false;
@@ -219,6 +234,7 @@ export function placeGuard(s: GameState, creatureId: string, segment: number): b
 }
 
 export function removeGuard(s: GameState, creatureId: string): boolean {
+  if (locked(s, 'guardians')) return false;
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.status !== 'guarding') return false;
   c.status = 'available';
@@ -228,6 +244,7 @@ export function removeGuard(s: GameState, creatureId: string): boolean {
 
 /** Cambia una criatura del equipo de un líder por otra libre (mismo hueco). */
 export function swapCreature(s: GameState, outId: string, inId: string): boolean {
+  if (locked(s, 'teamEdit')) return false;
   const out = s.creatures.find((c) => c.id === outId);
   const inn = s.creatures.find((c) => c.id === inId);
   if (!out || !inn || out.status !== 'assigned' || inn.status !== 'available' || !out.leaderId) return false;
@@ -244,11 +261,26 @@ export function swapCreature(s: GameState, outId: string, inId: string): boolean
 
 /** Entrena una estadística concreta de una criatura pagando esencia. */
 export function trainStat(s: GameState, creatureId: string, stat: keyof Stats): boolean {
+  if (locked(s, 'creatureStats')) return false;
   const c = s.creatures.find((x) => x.id === creatureId);
   if (!c || c.stats[stat] >= MAX_CREATURE_STAT) return false;
   const cost = statTrainCost(c, stat);
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
   c.stats[stat] = Math.min(MAX_CREATURE_STAT, c.stats[stat] + STAT_TRAIN_GAIN[stat]);
+  return true;
+}
+
+/** Cambia el guardián de un tramo por otra criatura libre (mismo puesto). */
+export function swapGuard(s: GameState, outId: string, inId: string): boolean {
+  if (locked(s, 'guardians')) return false;
+  const out = s.creatures.find((c) => c.id === outId);
+  const inn = s.creatures.find((c) => c.id === inId);
+  if (!out || !inn || out.status !== 'guarding' || inn.status !== 'available' || out.guardSegment === null) return false;
+  inn.status = 'guarding';
+  inn.guardSegment = out.guardSegment;
+  out.status = 'available';
+  out.guardSegment = null;
+  pushLog(s, 'mejora', `${inn.name} releva a ${out.name} en el mini combate del tramo ${inn.guardSegment}.`);
   return true;
 }

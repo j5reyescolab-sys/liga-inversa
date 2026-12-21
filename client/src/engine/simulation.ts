@@ -1,16 +1,15 @@
 // Simulación idle + aspirantes NPC. Preparada para sustituirse por un motor de combate real:
 // solo `resolveBattle` decide quién gana un encuentro.
-import { ADAPT_TICKS, CROSS_TICKS, MAX_CHALLENGERS, STAGE_COUNT, STAGE_NAMES } from '../domain/constants';
+import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, giveUpReward, maxActiveChallengers } from '../domain/constants';
 import {
   challengerPower,
   currentDefenders,
   defenseAtStage,
   defenseSignature,
   guardPower,
+  leagueLevel,
   pendingGuard,
   typeAdvantage,
-  gymIncomePerTick,
-  leagueLevel,
   winChance,
 } from '../domain/formulas';
 import type { Challenger, GameState } from '../domain/types';
@@ -37,12 +36,19 @@ export function resolveBattle(attack: number, defense: number, rng: Rng): boolea
 }
 
 function spawnReplacement(s: GameState, rng: Rng) {
-  // Los aspirantes crecen despacio con la Liga: mejorarla tiene que compensar.
-  const base = Math.max(1, Math.min(8, 2 + Math.floor((leagueLevel(s) - 6) / 5)));
+  // Los aspirantes mejoran con cada superación, hagas lo que hagas: tu inversión tiene que ir por delante.
+  const base = Math.max(1, Math.min(8, 2 + Math.floor((leagueLevel(s) - 6) / 8) + Math.floor(s.totals.leagueBreaches / 6)));
   const difficulty = Math.max(1, Math.min(10, base + Math.floor(rng() * 4) - 1));
   const ch = createChallenger(s, rng, difficulty);
   s.challengers.push(ch);
   pushLog(s, 'sistema', `${ch.name} (${ch.title}) llega a la Liga.`);
+}
+
+function giveUp(s: GameState, ch: Challenger) {
+  s.totals.challengersDefeated += 1;
+  const gemas = giveUpReward(ch.maxStage, ch.difficulty);
+  s.resources.gemas += gemas;
+  pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas. Recibes ${gemas} gemas.`);
 }
 
 function rewardDefense(s: GameState, ch: Challenger) {
@@ -51,8 +57,6 @@ function rewardDefense(s: GameState, ch: Challenger) {
     const gym = s.gyms.find((g) => g.number === stage + 1)!;
     gym.defensesWon += 1;
     const ld = s.leaders.find((l) => l.id === gym.leaderId);
-    s.resources.oro += 15 * gym.level;
-    s.resources.esencia += 2;
     if (ld) {
       if (addLeaderXp(ld, 12 + ch.difficulty * 2)) pushLog(s, 'mejora', `${ld.name} sube al nivel ${ld.level} tras defender el gimnasio.`);
       for (const id of ld.creatureIds) {
@@ -60,8 +64,6 @@ function rewardDefense(s: GameState, ch: Challenger) {
         if (cr) addCreatureXp(cr, 6);
       }
     }
-  } else {
-    s.resources.oro += 40;
   }
   s.resources.honor += 1;
   s.totals.defensesWon += 1;
@@ -99,7 +101,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       ch.status = 'avanzando';
       return 'ok';
     }
-    if (resolveBattle(challengerPower(ch), guardPower(guard) * typeAdvantage(s, ch), rng)) {
+    if (ch.fated || resolveBattle(challengerPower(ch), guardPower(guard) * typeAdvantage(s, ch), rng)) {
       ch.crossed = ch.stage;
       ch.status = 'avanzando';
       addCreatureXp(guard, 8);
@@ -108,12 +110,10 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       ch.defeats += 1;
       learnFromDefeat(ch);
       addCreatureXp(guard, 14);
-      s.resources.oro += 20;
       s.resources.honor += 1;
       pushLog(s, 'defensa', `${guard.name} frena a ${ch.name} en el camino a ${STAGE_NAMES[ch.stage]}.`);
       if (ch.defeats >= maxDefeats(ch)) {
-        s.totals.challengersDefeated += 1;
-        pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas.`);
+  giveUp(s, ch);
         return 'removed';
       }
       ch.status = 'recuperando';
@@ -152,7 +152,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   const attack = challengerPower(ch);
   const defense = defenseAtStage(s, ch.stage) * typeAdvantage(s, ch);
   const stageName = STAGE_NAMES[ch.stage];
-  if (resolveBattle(attack, defense, rng)) {
+  if (ch.fated || resolveBattle(attack, defense, rng)) {
     const gym = ch.stage < 8 ? s.gyms.find((g) => g.number === ch.stage + 1) : undefined;
     if (gym) gym.breaches += 1;
     ch.stage += 1;
@@ -167,7 +167,18 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       s.totals.clearTicksTotal += ch.ticksActive;
       s.totals.fastestClear = s.totals.fastestClear === null ? ch.ticksActive : Math.min(s.totals.fastestClear, ch.ticksActive);
       s.resources.honor = Math.max(0, s.resources.honor - 15);
-      pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera y derrotado al Campeón! Hay que reforzar las defensas.`);
+      const minutes = (ch.ticksActive * 2) / 60;
+      const gemas = clearReward(minutes, ch.difficulty);
+      s.resources.gemas += gemas;
+      const clears = s.totals.leagueBreaches;
+      s.pendingReward = {
+        challenger: ch.name,
+        kind: 'clear',
+        gemas,
+        ticks: ch.ticksActive,
+        unlocked: Object.values(FEATURE_UNLOCKS).filter((f) => f.clears === clears).map((f) => f.label),
+      };
+      pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera! Te deja ${gemas} gemas para reforzarla.`);
       return 'removed';
     }
     pushLog(s, ch.stage >= 8 ? 'derrota' : 'avance', `${ch.name} supera ${stageName} y avanza hacia ${STAGE_NAMES[ch.stage]}.`);
@@ -177,8 +188,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     learnFromDefeat(ch);
     pushLog(s, 'defensa', `${stageName} resiste el asalto de ${ch.name}.`);
     if (ch.defeats >= maxDefeats(ch)) {
-      s.totals.challengersDefeated += 1;
-      pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas.`);
+      giveUp(s, ch);
       return 'removed';
     }
     ch.status = 'recuperando';
@@ -187,25 +197,24 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   return 'ok';
 }
 
-/** Un tick de juego: ingresos pasivos, entrenamiento y aspirantes. Muta `s`. */
+/** Un tick de juego: entrenamiento, aspirantes y llegada de nuevos. Muta `s`. */
 export function runTick(s: GameState, rng: Rng): void {
   s.tick += 1;
-  for (const g of s.gyms) {
-    const inc = gymIncomePerTick(g);
-    s.resources.oro += inc.oro;
-    s.resources.esencia += inc.esencia;
-  }
   tickTraining(s);
 
   const survivors: Challenger[] = [];
-  let removed = 0;
   for (const ch of s.challengers) {
     if (stepChallenger(s, ch, rng) === 'ok') survivors.push(ch);
-    else removed += 1;
   }
   s.challengers = survivors;
-  for (let i = 0; i < removed; i++) spawnReplacement(s, rng);
-  while (s.challengers.length < MAX_CHALLENGERS && rng() < 0.05) spawnReplacement(s, rng);
+
+  // Los aspirantes llegan de uno en uno, con una pausa para que prepares la Liga.
+  if (s.challengers.length < maxActiveChallengers(s.totals.leagueBreaches)) {
+    if (s.nextArrival <= 0) s.nextArrival = ARRIVAL_DELAY;
+    else if (--s.nextArrival === 0) spawnReplacement(s, rng);
+  } else {
+    s.nextArrival = 0;
+  }
 }
 
 export function runTicks(s: GameState, count: number, rng: Rng): void {

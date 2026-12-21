@@ -132,6 +132,8 @@ export interface Challenger {
   ticksActive: number;
   attempts: number;
   defeats: number;
+  /** Aspirante del tutorial: siempre gana, para que recibas tus primeras gemas. */
+  fated: boolean;
   /** Firma de la defensa que ya estudió; si cambia, vuelve a adaptarse. */
   scoutSig: string;
   /** Último tramo del camino ya cruzado (igual a `stage` = no hay tramo pendiente). */
@@ -148,8 +150,8 @@ export interface LogEntry {
 }
 
 export interface Resources {
-  oro: number;
-  esencia: number;
+  /** Única moneda: solo se gana cuando un aspirante supera (o abandona) la Liga. */
+  gemas: number;
   honor: number;
 }
 
@@ -167,6 +169,10 @@ export interface GameState {
   nemesis: Nemesis;
   /** false hasta terminar la intro y crear el personaje. */
   introDone: boolean;
+  /** Ciclos hasta que llegue el siguiente aspirante (0 = ninguno esperando). */
+  nextArrival: number;
+  /** Premio por mostrar al jugador. */
+  pendingReward: Reward | null;
   resources: Resources;
   creatures: Creature[];
   leaders: Leader[];
@@ -191,8 +197,18 @@ export interface GameState {
 }
 
 export interface Cost {
-  oro?: number;
-  esencia?: number;
+  gemas?: number;
+}
+
+/** Premio por la visita de un aspirante, pendiente de enseñar al jugador. */
+export interface Reward {
+  challenger: string;
+  kind: 'clear' | 'giveup';
+  gemas: number;
+  /** Ciclos que tardó el aspirante (solo si superó la Liga). */
+  ticks: number;
+  /** Mejoras que se desbloquean con esta superación. */
+  unlocked: string[];
 }
 
 export type GameAction =
@@ -212,5 +228,7 @@ export type GameAction =
   | { type: 'setProfile'; name: string; leagueName: string; avatar: AvatarConfig }
   | { type: 'placeGuard'; creatureId: string; segment: number }
   | { type: 'removeGuard'; creatureId: string }
+  | { type: 'swapGuard'; outId: string; inId: string }
   | { type: 'tick'; count: number }
+  | { type: 'dismissReward' }
   | { type: 'reset' };

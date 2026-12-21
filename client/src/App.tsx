@@ -1,5 +1,6 @@
 import { Intro } from './components/Intro';
 import { Layout } from './components/Layout';
+import { RewardModal } from './components/RewardModal';
 import { Challengers } from './pages/Challengers';
 import { Collection } from './pages/Collection';
 import { Dashboard } from './pages/Dashboard';
@@ -15,6 +16,7 @@ function Game() {
   const [route, go] = useRoute();
   if (!state.introDone) return <Intro />;
   return (
+    <>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
         {route === 'mapa' && <MapPage />}
@@ -24,6 +26,8 @@ function Game() {
         {route === 'elite' && <Elite />}
         {route === 'aspirantes' && <Challengers />}
       </Layout>
+      <RewardModal go={go} />
+    </>
   );
 }
 

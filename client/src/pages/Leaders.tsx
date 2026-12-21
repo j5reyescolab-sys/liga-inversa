@@ -3,7 +3,7 @@ import { Portrait, CreatureArt } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { ActionButton, Drawer, LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
 import { LEADER_STAT_META, MAX_LEADER_LEVEL, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
-import { disadvantageFloor, specialtyBonus, typeWeight, teamSizeOf, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
+import { isUnlocked, lockText, disadvantageFloor, specialtyBonus, typeWeight, teamSizeOf, leaderAtMax, leaderBasePower, leaderDefense, leaderStatCost, leaderUpgradeCost, leaderXpToNext, statAtMax, creaturePower } from '../domain/formulas';
 import type { LeaderStatKey } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -42,7 +42,7 @@ export function Leaders() {
                 </div>
               </div>
               <div className="space-y-3 p-4 pt-2">
-                <TeamSlots s={s} leader={l} onRemove={(id) => dispatch({ type: 'unassign', creatureId: id })} onAdd={() => setPickFor(l.id)} />
+                <TeamSlots s={s} leader={l} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={isUnlocked(s, 'teamEdit') ? () => setPickFor(l.id) : undefined} />
                 <div className="grid grid-cols-3 gap-2">
                   {(Object.keys(LEADER_STAT_META) as LeaderStatKey[]).map((k) => (
                     <div key={k} className="rounded-xl bg-black/25 p-2" title={LEADER_STAT_META[k].hint}>
@@ -55,15 +55,15 @@ export function Leaders() {
                       </div>
                       <button
                         className="btn btn-ghost mt-1.5 w-full !px-1 !py-1 text-[11px]"
-                        disabled={statAtMax(l, k) || (leaderStatCost(l, k).esencia ?? 0) > s.resources.esencia}
+                        disabled={!isUnlocked(s, 'leaderStats') || statAtMax(l, k) || (leaderStatCost(l, k).gemas ?? 0) > s.resources.gemas}
                         onClick={() => dispatch({ type: 'trainLeaderStat', leaderId: l.id, stat: k })}
                       >
-                        +2 · 💎 {leaderStatCost(l, k).esencia}
+                        {isUnlocked(s, 'leaderStats') ? `+2 · 💎 ${leaderStatCost(l, k).gemas}` : '🔒'}
                       </button>
                     </div>
                   ))}
                 </div>
-                <ActionButton label={`Subir a nivel ${l.level + 1}`} cost={leaderUpgradeCost(l)} resources={s.resources} maxed={leaderAtMax(l)} variant="gold" onClick={() => dispatch({ type: 'upgradeLeader', leaderId: l.id })} />
+                <ActionButton label={`Subir a nivel ${l.level + 1}`} cost={leaderUpgradeCost(l)} resources={s.resources} maxed={leaderAtMax(l)} lock={lockText(s, 'leaderLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeLeader', leaderId: l.id })} />
                 <div className="text-center text-[10px] text-slate-600">Nivel máx. {MAX_LEADER_LEVEL}</div>
               </div>
             </div>

@@ -11,6 +11,7 @@ import {
   swapCreature,
   trainStat,
   removeGuard,
+  swapGuard,
   fortifyGym,
   trainCreature,
   trainLeaderStat,
@@ -23,6 +24,7 @@ import { runTicks } from './simulation';
 /** Reducer puro (salvo el RNG). Cada acción trabaja sobre una copia y se descarta si no es válida. */
 export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset') return createInitialState();
+  if (action.type === 'dismissReward') return state.pendingReward ? { ...state, pendingReward: null } : state;
 
   const s = structuredClone(state);
   let ok = true;
@@ -71,6 +73,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'placeGuard':
       ok = placeGuard(s, action.creatureId, action.segment);
+      break;
+    case 'swapGuard':
+      ok = swapGuard(s, action.outId, action.inId);
       break;
     case 'removeGuard':
       ok = removeGuard(s, action.creatureId);

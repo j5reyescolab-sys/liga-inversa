@@ -20,8 +20,7 @@ function ResourceBar() {
   );
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {chip('🪙', r.oro, '#fcd34d', 'Oro')}
-      {chip('💎', r.esencia, '#67e8f9', 'Esencia')}
+      {chip('💎', r.gemas, '#67e8f9', 'Gemas: las ganas cuando un aspirante supera o abandona tu Liga')}
       {chip('🏅', r.honor, '#f0abfc', 'Honor')}
     </div>
   );

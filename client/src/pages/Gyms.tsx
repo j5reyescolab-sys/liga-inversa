@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
-import { ActionButton, CostLabel, Drawer, LevelChip, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
+import { ActionButton, CostLabel, Drawer, LevelChip, LockNote, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
 import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_TEAM_SIZE, TYPE_META, gymMaxLevel } from '../domain/constants';
 import {
   GYM_STATUS_META,
@@ -11,9 +11,10 @@ import {
   gymDefense,
   gymDifficulty,
   gymFortifyCost,
-  gymIncomePerTick,
   gymMultiplier,
   gymStatus,
+  isUnlocked,
+  lockText,
   gymTypeChangeCost,
   teamExpandCost,
   typeAdvantage,
@@ -71,7 +72,6 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
         {sel && (() => {
           const color = TYPE_META[sel.type].color;
           const leader = s.leaders.find((l) => l.id === sel.leaderId)!;
-          const inc = gymIncomePerTick(sel);
           return (
             <div className="space-y-4">
               <div>
@@ -85,7 +85,7 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                 <Stat icon="🧱" label="Fortif." value={`${sel.fortification}/${MAX_FORTIFICATION}`} />
                 <Stat icon="🛡️" label="Defensas" value={sel.defensesWon} />
                 <Stat icon="💥" label="Brechas" value={sel.breaches} />
-                <Stat icon="🪙" label="Ingreso/ciclo" value={`${inc.oro}${inc.esencia ? ` +${inc.esencia}💎` : ''}`} />
+                <Stat icon="🏆" label="Tope nivel" value={gymMaxLevel(sel.number)} />
               </div>
               <div className="card p-3">
                 <div className="mb-2 flex items-center gap-3">
@@ -94,12 +94,13 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                   <button className="btn btn-ghost !py-1 text-xs" onClick={() => go('lideres')}>Gestionar</button>
                 </div>
                 <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
-                <TeamSlots s={s} leader={leader} onRemove={(id) => dispatch({ type: 'unassign', creatureId: id })} onAdd={() => setPicker({ mode: 'add' })} onSelect={(id) => setMemberId(id)} />
+                <TeamSlots s={s} leader={leader} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={isUnlocked(s, 'teamEdit') ? () => setPicker({ mode: 'add' }) : undefined} onSelect={(id) => setMemberId(id)} />
+                {!isUnlocked(s, 'teamEdit') && <div className="mt-2"><LockNote text={`Equipo: ${lockText(s, 'teamEdit')}`} /></div>}
                 <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir una criatura, o una criatura para cambiarla o editar sus ataques.</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
-                <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
+                <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} lock={lockText(s, 'gymLevel')} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
+                <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} lock={lockText(s, 'fortify')} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
               </div>
               <ProgressBar value={sel.level} max={gymMaxLevel(sel.number)} color={color} label={`Nivel ${sel.level}/${gymMaxLevel(sel.number)}`} />
               <div className="card space-y-3 p-3">
@@ -107,12 +108,13 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                   <div className="font-display text-sm font-extrabold text-white">🧠 Estrategia de este gimnasio</div>
                   <p className="text-[11px] text-slate-500">Cambia lo que el aspirante espera. Si su equipo ya no encaja, tendrá que parar a reorganizarlo.</p>
                 </div>
-                <ActionButton label={`Ampliar equipo (${sel.teamSize}/${MAX_TEAM_SIZE} huecos)`} cost={teamExpandCost(sel)} resources={s.resources} maxed={sel.teamSize >= MAX_TEAM_SIZE} onClick={() => dispatch({ type: 'expandGymTeam', gymId: sel.id })} />
+                <ActionButton label={`Ampliar equipo (${sel.teamSize}/${MAX_TEAM_SIZE} huecos)`} cost={teamExpandCost(sel)} resources={s.resources} maxed={sel.teamSize >= MAX_TEAM_SIZE} lock={lockText(s, 'teamExpand')} onClick={() => dispatch({ type: 'expandGymTeam', gymId: sel.id })} />
                 <div>
                   <div className="mb-1 text-xs font-bold text-slate-300">Reconvertir a otro tipo</div>
+                  {!isUnlocked(s, 'gymType') && <LockNote text={lockText(s, 'gymType') ?? ''} />}
                   <div className="flex flex-wrap gap-1">
                     {CREATURE_TYPES.filter((t) => t !== sel.type).map((t) => (
-                      <button key={t} title={TYPE_META[t].label} onClick={() => dispatch({ type: 'changeGymType', gymId: sel.id, newType: t })} className="rounded-lg px-2 py-1 text-[11px] font-bold hover:brightness-125" style={{ background: `${TYPE_META[t].color}22`, color: TYPE_META[t].color, border: `1px solid ${TYPE_META[t].color}55` }}>
+                      <button key={t} title={TYPE_META[t].label} disabled={!isUnlocked(s, 'gymType') || (gymTypeChangeCost(sel).gemas ?? 0) > s.resources.gemas} onClick={() => dispatch({ type: 'changeGymType', gymId: sel.id, newType: t })} className="rounded-lg px-2 py-1 text-[11px] font-bold enabled:hover:brightness-125 disabled:opacity-35" style={{ background: `${TYPE_META[t].color}22`, color: TYPE_META[t].color, border: `1px solid ${TYPE_META[t].color}55` }}>
                         {TYPE_META[t].icon} {TYPE_META[t].label}
                       </button>
                     ))}
@@ -143,8 +145,14 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
       <Drawer open={!!member} onClose={() => setMemberId(null)} accent={member ? TYPE_META[member.type].color : undefined}>
         {member && member.status === 'assigned' && (
           <CreatureDetailBody c={member} s={s} dispatch={dispatch}>
-            <button className="btn w-full" onClick={() => setPicker({ mode: 'swap', outId: member.id })}>🔁 Cambiar por otra criatura</button>
-            <button className="btn btn-ghost w-full" onClick={() => { dispatch({ type: 'unassign', creatureId: member.id }); setMemberId(null); }}>↩ Quitar del equipo</button>
+            {isUnlocked(s, 'teamEdit') ? (
+              <>
+                <button className="btn w-full" onClick={() => setPicker({ mode: 'swap', outId: member.id })}>🔁 Cambiar por otra criatura</button>
+                <button className="btn btn-ghost w-full" onClick={() => { dispatch({ type: 'unassign', creatureId: member.id }); setMemberId(null); }}>↩ Quitar del equipo</button>
+              </>
+            ) : (
+              <LockNote text={lockText(s, 'teamEdit') ?? ''} />
+            )}
           </CreatureDetailBody>
         )}
       </Drawer>

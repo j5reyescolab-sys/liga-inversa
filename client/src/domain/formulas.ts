@@ -7,6 +7,8 @@ import {
   TEAM_SIZE,
   TICK_MS,
 } from './constants';
+import { FEATURE_UNLOCKS } from './constants';
+import type { Feature } from './constants';
 import { matchupFactor } from './typechart';
 import type { Defender } from './typechart';
 import type {
@@ -144,30 +146,30 @@ export const gymDifficulty = (power: number): number =>
 
 // ---- Economía ------------------------------------------------------------
 
-export const gymIncomePerTick = (g: Gym) => ({ oro: g.level * 0.6, esencia: g.level >= 12 ? 1 : 0 });
 
-export const gymUpgradeCost = (g: Gym): Cost => ({ oro: 12 * g.level * g.level });
-export const gymFortifyCost = (g: Gym): Cost => ({
-  oro: 120 * (g.fortification + 1),
-  esencia: 20 * (g.fortification + 1),
-});
-export const leaderUpgradeCost = (l: Leader): Cost => ({
-  oro: 40 * l.level * l.level,
-  esencia: 10 * l.level,
-});
-export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({
-  esencia: 5 + l.stats[stat],
-});
-export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 300 * g.level, esencia: 60 });
-export const teamExpandCost = (g: Gym): Cost => ({ oro: 300 * (g.teamSize - 2), esencia: 25 * (g.teamSize - 2) });
+export const gymUpgradeCost = (g: Gym): Cost => ({ gemas: 2 * g.level * g.level });
+export const gymFortifyCost = (g: Gym): Cost => ({ gemas: 150 * (g.fortification + 1) });
+export const leaderUpgradeCost = (l: Leader): Cost => ({ gemas: 8 * l.level * l.level });
+export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ gemas: 20 + 2 * l.stats[stat] });
+export const gymTypeChangeCost = (g: Gym): Cost => ({ gemas: 60 * g.level });
+export const teamExpandCost = (g: Gym): Cost => ({ gemas: 250 * (g.teamSize - 2) });
 export const MAX_CREATURE_STAT = 160;
-export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ esencia: 10 + Math.floor(c.stats[k] / 6) });
+export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ gemas: 30 + Math.floor(c.stats[k] / 2) });
 export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 2, def: 2, spd: 2 };
-export const learnMoveCost = (c: Creature): Cost => ({ esencia: 25 + 10 * (c.moves.length - 1) });
-export const TRAIN_CREATURE_COST: Cost = { esencia: 10 };
+export const learnMoveCost = (c: Creature): Cost => ({ gemas: 60 + 40 * (c.moves.length - 1) });
+export const TRAIN_CREATURE_COST: Cost = { gemas: 30 };
 
-export const canAfford = (r: Resources, cost: Cost): boolean =>
-  (cost.oro ?? 0) <= r.oro && (cost.esencia ?? 0) <= r.esencia;
+export const canAfford = (r: Resources, cost: Cost): boolean => (cost.gemas ?? 0) <= r.gemas;
+
+// ---- Mejoras desbloqueables ---------------------------------------------------
+
+export const clearsOf = (s: GameState): number => s.totals.leagueBreaches;
+export const isUnlocked = (s: GameState, f: Feature): boolean => clearsOf(s) >= FEATURE_UNLOCKS[f].clears;
+/** Texto del candado, o null si la mejora ya está disponible. */
+export const lockText = (s: GameState, f: Feature): string | null => {
+  const need = FEATURE_UNLOCKS[f].clears - clearsOf(s);
+  return need <= 0 ? null : `Se desbloquea al ser superada la Liga ${FEATURE_UNLOCKS[f].clears === 1 ? 'por primera vez' : `${FEATURE_UNLOCKS[f].clears} veces`}`;
+};
 
 export const gymAtMax = (g: Gym) => g.level >= gymMaxLevel(g.number);
 export const fortAtMax = (g: Gym) => g.fortification >= MAX_FORTIFICATION;

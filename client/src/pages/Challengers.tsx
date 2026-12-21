@@ -11,7 +11,7 @@ const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: str
   combatiendo: { label: 'Combatiendo', color: '#fb923c', icon: '⚔️' },
   recuperando: { label: 'Recuperándose', color: '#60a5fa', icon: '💤' },
   adaptando: { label: 'Adaptando equipo', color: '#c084fc', icon: '🧠' },
-  cruzando: { label: 'En el camino', color: '#facc15', icon: '🛤️' },
+  cruzando: { label: 'Mini combate en el camino', color: '#facc15', icon: '🛤️' },
 };
 
 export function Challengers() {

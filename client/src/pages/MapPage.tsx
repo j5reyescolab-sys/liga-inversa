@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { CreatureArt } from '../components/art';
-import { Drawer, LevelChip, SectionTitle, TypeBadge } from '../components/ui';
+import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
+import { Drawer, LockNote, SectionTitle } from '../components/ui';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
-import { creaturePower } from '../domain/formulas';
-import { ratioVs } from '../domain/typechart';
+import { guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 
 /** Posición de cada etapa en el mapa (0-7 gimnasios, 8-11 Alto Mando, 12 Campeón). */
@@ -19,8 +18,8 @@ const mid = (k: number): [number, number] => [(NODES[k - 1][0] + NODES[k][0]) / 
 export function MapPage() {
   const { state: s, dispatch } = useGame();
   const [seg, setSeg] = useState<number | null>(null);
+  const [swapping, setSwapping] = useState(false);
   const guardOf = (k: number) => s.creatures.find((c) => c.status === 'guarding' && c.guardSegment === k);
-  const available = s.creatures.filter((c) => c.status === 'available');
   const guard = seg ? guardOf(seg) : undefined;
   const nChallengers = (k: number) => s.challengers.filter((c) => c.stage === k).length;
 
@@ -29,7 +28,7 @@ export function MapPage() {
       <SectionTitle
         icon="🗺️"
         title="Mapa de la Liga"
-        subtitle="Mira por dónde va cada aspirante y pon guardianes en los tramos del camino. Cada guardián es una criatura tuya: un hueco que ya no usas en un gimnasio."
+        subtitle="Entre un gimnasio y el siguiente hay un mini combate contra un guardián. Mira por dónde va cada aspirante y, cuando puedas, cambia a los guardianes, sus ataques y su entrenamiento, igual que en los gimnasios."
       />
       <div className="card overflow-hidden p-2">
         <svg viewBox="0 0 680 440" className="w-full" role="img" aria-label="Mapa de la Liga">
@@ -92,7 +91,7 @@ export function MapPage() {
           </span>
         ))}
       </div>
-      <p className="mt-3 text-xs text-slate-500">Los círculos con “+” son tramos libres. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
+      <p className="mt-3 text-xs text-slate-500">Cada círculo es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
 
       <Drawer open={seg !== null} onClose={() => setSeg(null)} accent={guard ? TYPE_META[guard.type].color : undefined}>
         {seg !== null && (
@@ -103,36 +102,32 @@ export function MapPage() {
               <p className="text-xs text-slate-400">Aspirantes esperando en esta etapa: {nChallengers(seg)}</p>
             </div>
             {guard ? (
-              <div className="card space-y-2 p-3 text-center">
-                <CreatureArt id={guard.id} type={guard.type} size={96} className="mx-auto anim-float" />
-                <div className="font-display text-lg font-extrabold text-white">{guard.name}</div>
-                <div className="flex justify-center gap-2"><TypeBadge type={guard.type} /><LevelChip level={guard.level} /></div>
-                <div className="text-xs text-slate-400">Poder de guardián {creaturePower(guard) * 4} · ataques: {guard.moves.map((m) => TYPE_META[m].icon).join(' ')}</div>
-                <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: guard.id })}>↩ Retirar del camino</button>
-              </div>
+              <CreatureDetailBody c={guard} s={s} dispatch={dispatch}>
+                <div className="rounded-lg bg-black/25 p-2 text-center text-xs text-slate-400">Mini combate · poder de guardián <b className="text-amber-300">{guardPower(guard)}</b></div>
+                {isUnlocked(s, 'guardians') ? (
+                  <>
+                    <button className="btn w-full" onClick={() => setSwapping(true)}>🔁 Cambiar por otra criatura</button>
+                    <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: guard.id })}>↩ Retirar del camino</button>
+                  </>
+                ) : (
+                  <LockNote text={lockText(s, 'guardians') ?? ''} />
+                )}
+              </CreatureDetailBody>
+            ) : !isUnlocked(s, 'guardians') ? (
+              <LockNote text={lockText(s, 'guardians') ?? ''} />
             ) : (
-              <>
-                <p className="text-sm text-slate-300">Elige una criatura libre. Verde: sus ataques y su tipo le van bien contra los equipos de los aspirantes actuales.</p>
-                <div className="space-y-2">
-                  {[...available]
-                    .map((c) => {
-                      const defs = [{ type: c.type, moves: c.moves }];
-                      const vals = s.challengers.flatMap((ch) => ch.team.map((m) => ratioVs(m.type, defs)));
-                      return { c, adv: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 1 };
-                    })
-                    .sort((a, b) => b.adv - a.adv)
-                    .map(({ c, adv }) => (
-                      <button key={c.id} onClick={() => dispatch({ type: 'placeGuard', creatureId: c.id, segment: seg })} className="card card-hover flex w-full items-center gap-3 p-2 text-left" style={{ ['--accent' as string]: TYPE_META[c.type].color }}>
-                        <CreatureArt id={c.id} type={c.type} size={44} />
-                        <div className="flex-1"><div className="font-bold text-white">{c.name}</div><div className="text-xs text-slate-400">Nv. {c.level} · Poder {creaturePower(c)}</div></div>
-                        <TypeBadge type={c.type} />
-                        <b className="w-12 text-right text-sm" style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
-                      </button>
-                    ))}
-                  {available.length === 0 && <p className="text-sm text-slate-500">No tienes criaturas libres. Retira alguna de un gimnasio.</p>}
-                </div>
-              </>
+              <CreaturePicker s={s} onPick={(c) => dispatch({ type: 'placeGuard', creatureId: c.id, segment: seg })} />
             )}
+          </div>
+        )}
+      </Drawer>
+
+      <Drawer open={swapping && !!guard} onClose={() => setSwapping(false)} accent="#7c5cff">
+        {guard && (
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-white">Elegir el relevo</h2>
+            <p className="mb-3 text-sm text-slate-400">Sustituye a {guard.name} en el mini combate del tramo {seg}.</p>
+            <CreaturePicker s={s} onPick={(c) => { dispatch({ type: 'swapGuard', outId: guard.id, inId: c.id }); setSwapping(false); }} />
           </div>
         )}
       </Drawer>

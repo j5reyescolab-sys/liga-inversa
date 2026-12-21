@@ -2,7 +2,9 @@ import { Portrait } from '../components/art';
 import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
-import { GYM_STATUS_META, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
+import { FEATURE_UNLOCKS, maxActiveChallengers } from '../domain/constants';
+import type { Feature } from '../domain/constants';
+import { GYM_STATUS_META, clearsOf, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
 import { useGame } from '../store/GameProvider';
@@ -10,6 +12,40 @@ import { ROUTES } from '../store/useRoute';
 import type { Route } from '../store/useRoute';
 
 const LOG_ICON: Record<LogKind, string> = { defensa: '🛡️', derrota: '💥', avance: '➡️', mejora: '⬆️', liga: '🚨', sistema: '📣' };
+
+function Progression() {
+  const { state: s } = useGame();
+  const clears = clearsOf(s);
+  const next = (Object.entries(FEATURE_UNLOCKS) as [Feature, { clears: number; label: string }][])
+    .filter(([, f]) => f.clears > clears)
+    .sort((a, b) => a[1].clears - b[1].clears);
+  const unlocked = Object.values(FEATURE_UNLOCKS).filter((f) => f.clears <= clears);
+  const active = s.challengers.length;
+  const max = maxActiveChallengers(clears);
+  return (
+    <section className="card space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-display text-lg font-extrabold text-white">🧗 Tu progreso</div>
+          <div className="text-xs text-slate-400">
+            Ligas superadas: <b className="text-white">{clears}</b> · Aspirantes en la Liga: <b className="text-white">{active}/{max}</b>
+            {active < max && s.nextArrival > 0 && <> · Próximo en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
+          </div>
+        </div>
+        <div className="rounded-xl bg-cyan-400/10 px-3 py-1.5 text-sm font-bold text-cyan-300">💎 {Math.floor(s.resources.gemas).toLocaleString('es')}</div>
+      </div>
+      {clears === 0 ? (
+        <p className="rounded-lg bg-amber-400/10 p-3 text-sm text-amber-200">Un aspirante está recorriendo tu Liga. De momento no puedes cambiar nada: míralo avanzar en el <b>Mapa</b>. Cuando la supere, recibirás gemas y se desbloquearán tus primeras mejoras.</p>
+      ) : (
+        <p className="text-xs text-slate-400">Las gemas solo llegan cuando un aspirante supera tu Liga (más cuanto más tarde) o la abandona. Gástalas con cabeza.</p>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        {unlocked.map((f) => <span key={f.label} className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">🔓 {f.label}</span>)}
+        {next.map(([k, f]) => <span key={k} className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] text-slate-500">🔒 {f.label} · {f.clears} {f.clears === 1 ? 'superación' : 'superaciones'}</span>)}
+      </div>
+    </section>
+  );
+}
 
 export function Dashboard({ go }: { go: (r: Route) => void }) {
   const { state: s } = useGame();
@@ -34,6 +70,8 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
           </div>
         </div>
       </section>
+
+      <Progression />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
