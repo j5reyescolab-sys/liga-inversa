@@ -6,7 +6,10 @@ import { catalogById, kurimonByName, speciesStats } from '../data/catalog';
 import { typesOf } from '../domain/typechart';
 import {
   challengerLevel,
+  leaderBoost,
   leaderCreatures,
+  relayChance,
+  superEffectiveResist,
   specialtyBonus,
 } from '../domain/formulas';
 import type { Challenger, Creature, CreatureType, GameState, Gym, Leader, Stats } from '../domain/types';
@@ -45,8 +48,8 @@ function creatureFighter(c: Creature, level: number, q: number): Fighter {
 
 const leaderRules = (l: Leader | null): BattleRules => ({
   aspChoose: 0.7,
-  lgChoose: l ? Math.min(1, 0.4 + l.stats.estrategia * 0.006) : 0.7,
-  lgResist: l ? Math.min(0.5, l.stats.resistencia * 0.004) : 0.16,
+  lgChoose: l ? relayChance(l) : 0.7,
+  lgResist: l ? superEffectiveResist(l) : 0.16,
   lgSpecialty: l ? { type: l.specialty, bonus: specialtyBonus(l) } : { type: null, bonus: 0 },
 });
 
@@ -63,7 +66,7 @@ export function leagueSide(s: GameState, stage: number): Side {
     const g = s.gyms.find((x) => x.number === stage + 1) as Gym;
     const l = s.leaders.find((x) => x.id === g.leaderId) ?? null;
     // La calidad del equipo se nota en los bichos: nivel del gimnasio + fortificación + líder.
-    const boost = (1 + 0.025 * g.fortification) * (1 + (l?.level ?? 0) / 200);
+    const boost = (1 + 0.025 * g.fortification) * (1 + (l ? leaderBoost(l) : 0));
     const fighters = l ? leaderCreatures(s, l).map((c) => creatureFighter(c, g.level, boost)) : [];
     return { fighters, rules: leaderRules(l), kind: 'gym', place: g.name };
   }

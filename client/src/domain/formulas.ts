@@ -33,6 +33,14 @@ export const creaturePower = (c: Creature): number =>
 export const leaderBasePower = (l: Leader): number =>
   Math.round(l.level * 6 + (l.stats.estrategia + l.stats.resistencia + l.stats.carisma) * 0.75);
 
+// ---- Efectos en el combate (engine/fighters.ts) -------------------------------
+/** Estrategia: probabilidad de sacar al mejor relevo cuando cae un Kurimon. */
+export const relayChance = (l: Leader): number => Math.min(1, 0.4 + l.stats.estrategia * 0.006);
+/** Resistencia: cuánto recorta el daño extra de los golpes súper eficaces. */
+export const superEffectiveResist = (l: Leader): number => Math.min(0.5, l.stats.resistencia * 0.004);
+/** Nivel del líder: mejora las estadísticas de sus Kurimons en combate. */
+export const leaderBoost = (l: Leader): number => l.level / 200;
+
 // ---- Atributos del líder: cada uno hace algo distinto ---------------------------
 /** Carisma: bono de las criaturas de su tipo (30 puntos = +20%). */
 export const specialtyBonus = (l: Leader): number => 0.08 + l.stats.carisma * 0.004;

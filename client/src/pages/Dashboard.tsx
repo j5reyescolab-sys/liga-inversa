@@ -3,7 +3,6 @@ import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
 import { FEATURE_UNLOCKS, maxActiveChallengers } from '../domain/constants';
-import type { Feature } from '../domain/constants';
 import { GYM_STATUS_META, clearsOf, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
@@ -16,33 +15,35 @@ const LOG_ICON: Record<LogKind, string> = { defensa: '🛡️', derrota: '💥',
 function Progression() {
   const { state: s } = useGame();
   const clears = clearsOf(s);
-  const next = (Object.entries(FEATURE_UNLOCKS) as [Feature, { clears: number; label: string }][])
-    .filter(([, f]) => f.clears > clears)
-    .sort((a, b) => a[1].clears - b[1].clears);
-  const unlocked = Object.values(FEATURE_UNLOCKS).filter((f) => f.clears <= clears);
-  const active = s.challengers.length;
-  const max = maxActiveChallengers(clears);
+  const all = Object.values(FEATURE_UNLOCKS);
+  const steps = Math.max(...all.map((f) => f.clears));
+  const nextAt = clears < steps ? clears + 1 : null;
+  const nextRewards = all.filter((f) => f.clears === nextAt).map((f) => f.label);
   return (
-    <section className="card space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="font-display text-lg font-extrabold text-white">🧗 Tu progreso</div>
-          <div className="text-xs text-slate-400">
-            Ligas superadas: <b className="text-white">{clears}</b> · Aspirantes en la Liga: <b className="text-white">{active}/{max}</b>
-            {active < max && s.nextArrival > 0 && <> · Próximo en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
-          </div>
+    <section className="card p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-extrabold text-white">Tu progreso</h2>
+        <span className="text-xs text-slate-400">
+          {clears === 1 ? '1 vez superada' : `${clears} veces superada`}
+          {s.challengers.length < maxActiveChallengers(clears) && s.nextArrival > 0 && <> · próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
+        </span>
+      </div>
+      <div className="mt-3 flex gap-1.5" aria-label={`Hito ${Math.min(clears, steps)} de ${steps}`}>
+        {Array.from({ length: steps }, (_, i) => (
+          <div key={i} className={`h-2.5 flex-1 rounded-full ${i < clears ? 'bg-gradient-to-r from-violet-500 to-cyan-400' : 'bg-white/10'}`} />
+        ))}
+      </div>
+      {nextAt ? (
+        <div className="mt-4">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{clears === 0 ? 'Cuando te superen por primera vez' : 'La próxima vez que te superen'}</div>
+          <ul className="mt-1.5 grid gap-1 text-sm text-slate-200 sm:grid-cols-2">
+            {nextRewards.map((label) => <li key={label}>✨ {label}</li>)}
+          </ul>
         </div>
-        <div className="rounded-xl bg-cyan-400/10 px-3 py-1.5 text-sm font-bold text-cyan-300">💎 {Math.floor(s.resources.gemas).toLocaleString('es')}</div>
-      </div>
-      {clears === 0 ? (
-        <p className="rounded-lg bg-amber-400/10 p-3 text-sm text-amber-200">Un aspirante está recorriendo tu Liga. De momento no puedes cambiar nada: míralo avanzar en el <b>Mapa</b>. Cuando la supere, recibirás gemas y se desbloquearán tus primeras mejoras.</p>
       ) : (
-        <p className="text-xs text-slate-400">Las gemas solo llegan cuando un aspirante supera tu Liga (más cuanto más tarde) o la abandona. Gástalas con cabeza.</p>
+        <p className="mt-4 text-sm text-emerald-300">✨ Ya tienes todas las mejoras abiertas.</p>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        {unlocked.map((f) => <span key={f.label} className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">🔓 {f.label}</span>)}
-        {next.map(([k, f]) => <span key={k} className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] text-slate-500">🔒 {f.label} · {f.clears} {f.clears === 1 ? 'superación' : 'superaciones'}</span>)}
-      </div>
+      {clears === 0 && <p className="mt-3 text-xs text-slate-400">Ahora mismo un aspirante está recorriendo tu Liga. Síguelo en el Mapa.</p>}
     </section>
   );
 }

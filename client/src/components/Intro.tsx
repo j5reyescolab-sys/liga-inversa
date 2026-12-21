@@ -44,7 +44,6 @@ export function Intro() {
               {slides.map((_, i) => <span key={i} className={`h-2 w-6 rounded-full ${i === step ? 'bg-violet-400' : 'bg-white/15'}`} />)}
             </div>
             <div className="flex gap-2">
-              <button className="btn btn-ghost" onClick={() => setStep(slides.length)}>Saltar</button>
               <button className="btn btn-gold" onClick={() => setStep(step + 1)}>Siguiente</button>
             </div>
           </div>
