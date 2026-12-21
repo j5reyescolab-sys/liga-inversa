@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { CreatureArt } from '../components/art';
-import { CreatureCard, StatGrid, StatusPill } from '../components/creature';
-import { ActionButton, CostLabel, Drawer, LevelChip, ProgressBar, RarityBadge, SectionTitle, TypeBadge } from '../components/ui';
-import { CREATURE_TYPES, MAX_MOVES, TYPE_META } from '../domain/constants';
-import { TRAIN_CREATURE_COST, creatureXpToNext, learnMoveCost, teamSizeOf } from '../domain/formulas';
+import { CreatureCard } from '../components/creature';
+import { CreatureDetailBody } from '../components/CreatureDetail';
+import { ActionButton, Drawer, SectionTitle } from '../components/ui';
+import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
+import { TRAIN_CREATURE_COST, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
@@ -44,44 +44,7 @@ export function Collection() {
 
       <Drawer open={!!sel} onClose={() => setSelectedId(null)} accent={sel ? TYPE_META[sel.type].color : undefined}>
         {sel && (
-          <div className="space-y-4">
-            <div className="text-center">
-              <CreatureArt id={sel.id} type={sel.type} size={140} className="anim-float mx-auto" />
-              <h2 className="font-display text-2xl font-extrabold text-white">{sel.name}</h2>
-              <div className="mt-1 flex items-center justify-center gap-2">
-                <TypeBadge type={sel.type} />
-                <RarityBadge rarity={sel.rarity} />
-                <LevelChip level={sel.level} color={TYPE_META[sel.type].color} />
-              </div>
-              <div className="mt-2"><StatusPill c={sel} s={s} /></div>
-            </div>
-            <ProgressBar value={sel.xp} max={creatureXpToNext(sel.level)} color={TYPE_META[sel.type].color} label={<><span>Experiencia</span><span>{sel.xp}/{creatureXpToNext(sel.level)}</span></>} />
-            <StatGrid c={sel} />
-
-            <div className="card space-y-2 p-3">
-              <div className="font-display text-sm font-extrabold text-white">⚔️ Ataques ({sel.moves.length}/{MAX_MOVES})</div>
-              <div className="flex flex-wrap gap-1.5">
-                {sel.moves.map((m, i) => (
-                  <span key={m} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold" style={{ background: `${TYPE_META[m].color}22`, color: TYPE_META[m].color, border: `1px solid ${TYPE_META[m].color}55` }}>
-                    {TYPE_META[m].icon} {TYPE_META[m].label}{i === 0 && <span className="text-[10px] opacity-60"> · innato</span>}
-                    {i > 0 && <button title="Olvidar" onClick={() => dispatch({ type: 'forgetMove', creatureId: sel.id, moveType: m })} className="ml-1 opacity-70 hover:opacity-100">✕</button>}
-                  </span>
-                ))}
-              </div>
-              {sel.moves.length < MAX_MOVES && (
-                <>
-                  <div className="text-[11px] text-slate-400">Enseñar un ataque de otro tipo · <CostLabel cost={learnMoveCost(sel)} resources={s.resources} /></div>
-                  <div className="flex flex-wrap gap-1">
-                    {CREATURE_TYPES.filter((t) => !sel.moves.includes(t)).map((t) => (
-                      <button key={t} title={TYPE_META[t].label} disabled={(learnMoveCost(sel).esencia ?? 0) > s.resources.esencia} onClick={() => dispatch({ type: 'learnMove', creatureId: sel.id, moveType: t })} className="rounded-md bg-white/5 px-1.5 py-1 text-xs hover:bg-white/15 disabled:opacity-40">
-                        {TYPE_META[t].icon}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
+          <CreatureDetailBody c={sel} s={s} dispatch={dispatch}>
             {sel.status === 'available' && (
               <>
                 <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
@@ -115,7 +78,7 @@ export function Collection() {
               <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
             )}
             {sel.status === 'training' && <p className="rounded-lg bg-orange-500/10 p-3 text-center text-sm text-orange-300">Entrenando… volverá a estar disponible en unos ciclos.</p>}
-          </div>
+          </CreatureDetailBody>
         )}
       </Drawer>
     </div>

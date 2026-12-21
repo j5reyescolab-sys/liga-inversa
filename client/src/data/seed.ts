@@ -101,7 +101,7 @@ const leaderSeeds: LeaderSeed[] = [
   { name: 'Zéfiro Alcón', title: 'Señor de los Vientos', gym: 'Atalaya Celeste', type: 'volador', level: 26, xp: 240, stats: [52, 46, 50], team: [22, 23], look: L(3, 170, 3) },
 ];
 
-const gymLevels = [3, 3, 4, 4, 5, 5, 6, 6];
+const gymLevels = [8, 10, 12, 14, 16, 18, 20, 22];
 const gymForts = [0, 1, 1, 1, 2, 2, 2, 3];
 
 const leaders: Leader[] = leaderSeeds.map((s, i) => ({

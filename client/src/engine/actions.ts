@@ -224,3 +224,19 @@ export function removeGuard(s: GameState, creatureId: string): boolean {
   c.guardSegment = null;
   return true;
 }
+
+/** Cambia una criatura del equipo de un líder por otra libre (mismo hueco). */
+export function swapCreature(s: GameState, outId: string, inId: string): boolean {
+  const out = s.creatures.find((c) => c.id === outId);
+  const inn = s.creatures.find((c) => c.id === inId);
+  if (!out || !inn || out.status !== 'assigned' || inn.status !== 'available' || !out.leaderId) return false;
+  const ld = s.leaders.find((l) => l.id === out.leaderId);
+  if (!ld) return false;
+  ld.creatureIds = ld.creatureIds.map((id) => (id === out.id ? inn.id : id));
+  inn.status = 'assigned';
+  inn.leaderId = ld.id;
+  out.status = 'available';
+  out.leaderId = null;
+  pushLog(s, 'mejora', `${inn.name} releva a ${out.name} en el equipo de ${ld.name}.`);
+  return true;
+}

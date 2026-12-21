@@ -91,12 +91,14 @@ export function TeamSlots({
   leader,
   onRemove,
   onAdd,
+  onSelect,
   compact,
 }: {
   s: GameState;
   leader: Leader;
   onRemove?: (creatureId: string) => void;
   onAdd?: () => void;
+  onSelect?: (creatureId: string) => void;
   compact?: boolean;
 }) {
   const members = leader.creatureIds.map((id) => s.creatures.find((c) => c.id === id)).filter((c): c is Creature => !!c);
@@ -121,14 +123,15 @@ export function TeamSlots({
         }
         const color = TYPE_META[c.type].color;
         return (
-          <div key={c.id} className="relative flex min-w-[72px] flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5" style={{ border: `1px solid ${color}44` }}>
+          <div key={c.id} onClick={() => onSelect?.(c.id)}
+            className={`relative flex min-w-[72px] flex-1 flex-col items-center rounded-xl bg-black/25 py-1.5 ${onSelect ? 'cursor-pointer transition hover:bg-white/10' : ''}`} style={{ border: `1px solid ${color}44` }}>
             <CreatureArt id={c.id} type={c.type} size={size} />
             <div className="text-[11px] font-bold text-white">{c.name}</div>
             <div className="text-[10px] text-slate-400">Nv. {c.level}</div>
             {onRemove && (
               <button
                 title="Quitar del equipo"
-                onClick={() => onRemove(c.id)}
+                onClick={(e) => { e.stopPropagation(); onRemove(c.id); }}
                 className="absolute right-1 top-1 rounded-full bg-black/50 px-1.5 text-[10px] text-slate-300 hover:bg-red-500/70"
               >
                 ✕

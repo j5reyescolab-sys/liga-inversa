@@ -8,6 +8,7 @@ import {
   learnMove,
   placeGuard,
   setProfile,
+  swapCreature,
   removeGuard,
   fortifyGym,
   trainCreature,
@@ -27,6 +28,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'assign':
       ok = assignCreature(s, action.creatureId, action.leaderId);
+      break;
+    case 'swapCreature':
+      ok = swapCreature(s, action.outId, action.inId);
       break;
     case 'unassign':
       ok = unassignCreature(s, action.creatureId);

@@ -128,7 +128,7 @@ export function ActionButton({
 export function Drawer({ open, onClose, children, accent = '#7c5cff', wide = false }: { open: boolean; onClose: () => void; children: ReactNode; accent?: string; wide?: boolean }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-sm" onClick={onClose}>
       <aside
         className={`anim-slide card h-full w-full ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto !rounded-none !rounded-l-2xl p-5`}
         style={{ borderLeft: `2px solid ${accent}` } as CSSProperties}

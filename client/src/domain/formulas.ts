@@ -1,7 +1,7 @@
 import {
   MAX_FORTIFICATION,
-  MAX_GYM_LEVEL,
   MAX_LEADER_LEVEL,
+  gymMaxLevel,
   MAX_LEADER_STAT,
   GUARD_POWER_MULT,
   TEAM_SIZE,
@@ -44,7 +44,7 @@ export const leaderDefense = (s: GameState, l: Leader): number =>
   );
 
 export const gymMultiplier = (g: Gym): number =>
-  1 + (g.level - 1) * 0.15 + g.fortification * 0.12;
+  1 + (g.level - 1) * 0.037 + g.fortification * 0.12;
 
 export const gymDefense = (s: GameState, g: Gym): number => {
   const leader = s.leaders.find((l) => l.id === g.leaderId);
@@ -128,9 +128,9 @@ export const gymDifficulty = (power: number): number =>
 
 // ---- Economía ------------------------------------------------------------
 
-export const gymIncomePerTick = (g: Gym) => ({ oro: g.level * 2, esencia: g.level >= 5 ? 1 : 0 });
+export const gymIncomePerTick = (g: Gym) => ({ oro: g.level * 0.6, esencia: g.level >= 12 ? 1 : 0 });
 
-export const gymUpgradeCost = (g: Gym): Cost => ({ oro: 80 * g.level * g.level });
+export const gymUpgradeCost = (g: Gym): Cost => ({ oro: 12 * g.level * g.level });
 export const gymFortifyCost = (g: Gym): Cost => ({
   oro: 120 * (g.fortification + 1),
   esencia: 20 * (g.fortification + 1),
@@ -150,7 +150,7 @@ export const TRAIN_CREATURE_COST: Cost = { esencia: 10 };
 export const canAfford = (r: Resources, cost: Cost): boolean =>
   (cost.oro ?? 0) <= r.oro && (cost.esencia ?? 0) <= r.esencia;
 
-export const gymAtMax = (g: Gym) => g.level >= MAX_GYM_LEVEL;
+export const gymAtMax = (g: Gym) => g.level >= gymMaxLevel(g.number);
 export const fortAtMax = (g: Gym) => g.fortification >= MAX_FORTIFICATION;
 export const leaderAtMax = (l: Leader) => l.level >= MAX_LEADER_LEVEL;
 export const statAtMax = (l: Leader, k: LeaderStatKey) => l.stats[k] >= MAX_LEADER_STAT;
@@ -162,16 +162,13 @@ export const leaderXpToNext = (level: number) => 60 + level * 30;
 
 // ---- Derivados de la Liga --------------------------------------------------
 
-export const leagueLevel = (s: GameState): number =>
-  Math.max(
-    1,
-    Math.floor(s.gyms.reduce((a, g) => a + g.level + g.fortification, 0) / s.gyms.length),
-  );
-
 export const leagueProgress = (s: GameState): number => {
-  const max = s.gyms.length * (MAX_GYM_LEVEL + MAX_FORTIFICATION);
+  const max = s.gyms.reduce((a, g) => a + gymMaxLevel(g.number) + MAX_FORTIFICATION, 0);
   return s.gyms.reduce((a, g) => a + g.level + g.fortification, 0) / max;
 };
+
+/** Nivel de Liga 1-15, escalado al progreso total de los gimnasios. */
+export const leagueLevel = (s: GameState): number => 1 + Math.floor(14 * leagueProgress(s));
 
 export type GymStatus = 'operativo' | 'asediado' | 'sin-defensa';
 

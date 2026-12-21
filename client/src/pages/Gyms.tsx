@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
+import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { ActionButton, CostLabel, Drawer, LevelChip, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
-import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_GYM_LEVEL, MAX_TEAM_SIZE, TYPE_META } from '../domain/constants';
+import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_TEAM_SIZE, TYPE_META, gymMaxLevel } from '../domain/constants';
 import {
   GYM_STATUS_META,
   fortAtMax,
@@ -25,7 +26,12 @@ import type { Route } from '../store/useRoute';
 export function Gyms({ go }: { go: (r: Route) => void }) {
   const { state: s, dispatch } = useGame();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Elegir criatura para un hueco libre (add) o para relevar a un miembro (swap).
+  const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; outId: string } | null>(null);
+  const [memberId, setMemberId] = useState<string | null>(null);
   const sel = s.gyms.find((g) => g.id === selectedId) ?? null;
+  const selLeader = sel ? s.leaders.find((l) => l.id === sel.leaderId) ?? null : null;
+  const member = s.creatures.find((c) => c.id === memberId) ?? null;
 
   return (
     <div>
@@ -88,13 +94,14 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
                   <button className="btn btn-ghost !py-1 text-xs" onClick={() => go('lideres')}>Gestionar</button>
                 </div>
                 <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
-                <TeamSlots s={s} leader={leader} onRemove={(id) => dispatch({ type: 'unassign', creatureId: id })} onAdd={() => go('coleccion')} />
+                <TeamSlots s={s} leader={leader} onRemove={(id) => dispatch({ type: 'unassign', creatureId: id })} onAdd={() => setPicker({ mode: 'add' })} onSelect={(id) => setMemberId(id)} />
+                <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir una criatura, o una criatura para cambiarla o editar sus ataques.</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
                 <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
               </div>
-              <ProgressBar value={sel.level} max={MAX_GYM_LEVEL} color={color} label={`Nivel ${sel.level}/${MAX_GYM_LEVEL}`} />
+              <ProgressBar value={sel.level} max={gymMaxLevel(sel.number)} color={color} label={`Nivel ${sel.level}/${gymMaxLevel(sel.number)}`} />
               <div className="card space-y-3 p-3">
                 <div>
                   <div className="font-display text-sm font-extrabold text-white">🧠 Estrategia de este gimnasio</div>
@@ -131,6 +138,38 @@ export function Gyms({ go }: { go: (r: Route) => void }) {
             </div>
           );
         })()}
+      </Drawer>
+
+      <Drawer open={!!member} onClose={() => setMemberId(null)} accent={member ? TYPE_META[member.type].color : undefined}>
+        {member && member.status === 'assigned' && (
+          <CreatureDetailBody c={member} s={s} dispatch={dispatch}>
+            <button className="btn w-full" onClick={() => setPicker({ mode: 'swap', outId: member.id })}>🔁 Cambiar por otra criatura</button>
+            <button className="btn btn-ghost w-full" onClick={() => { dispatch({ type: 'unassign', creatureId: member.id }); setMemberId(null); }}>↩ Quitar del equipo</button>
+          </CreatureDetailBody>
+        )}
+      </Drawer>
+
+      <Drawer open={!!picker && !!selLeader} onClose={() => setPicker(null)} accent={sel ? TYPE_META[sel.type].color : undefined}>
+        {picker && selLeader && sel && (
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-white">{picker.mode === 'add' ? `Añadir a ${sel.name}` : 'Elegir el relevo'}</h2>
+            <p className="mb-3 text-sm text-slate-400">Equipo de {selLeader.name}: {selLeader.creatureIds.length}/{sel.teamSize} huecos.</p>
+            <CreaturePicker
+              s={s}
+              specialty={selLeader.specialty}
+              onPick={(c) => {
+                if (picker.mode === 'add') {
+                  dispatch({ type: 'assign', creatureId: c.id, leaderId: selLeader.id });
+                  if (selLeader.creatureIds.length + 1 >= sel.teamSize) setPicker(null);
+                } else {
+                  dispatch({ type: 'swapCreature', outId: picker.outId, inId: c.id });
+                  setPicker(null);
+                  setMemberId(null);
+                }
+              }}
+            />
+          </div>
+        )}
       </Drawer>
     </div>
   );

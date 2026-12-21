@@ -198,6 +198,7 @@ export interface Cost {
 export type GameAction =
   | { type: 'assign'; creatureId: string; leaderId: string }
   | { type: 'unassign'; creatureId: string }
+  | { type: 'swapCreature'; outId: string; inId: string }
   | { type: 'upgradeGym'; gymId: string }
   | { type: 'fortifyGym'; gymId: string }
   | { type: 'upgradeLeader'; leaderId: string }
