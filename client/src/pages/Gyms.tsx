@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Portrait } from '../components/art';
 import { TeamSlots } from '../components/creature';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
+import { EliteSection } from '../components/EliteSection';
+import { LeaderPanel } from '../components/LeaderPanel';
 import { ActionButton, CostLabel, Drawer, LevelChip, LockNote, ProgressBar, SectionTitle, Stat, TypeBadge } from '../components/ui';
 import { CREATURE_TYPES, MAX_FORTIFICATION, MAX_TEAM_SIZE, TYPE_META, gymMaxLevel } from '../domain/constants';
 import {
@@ -19,7 +21,6 @@ import {
   teamExpandCost,
   typeAdvantage,
   gymUpgradeCost,
-  leaderDefense,
 } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import type { Go } from '../store/useRoute';
@@ -44,7 +45,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
 
   return (
     <div>
-      <SectionTitle icon="🏟️" title="Gimnasios" subtitle="Ocho bastiones que los aspirantes deben superar. Mejóralos y revisa sus equipos defensivos." />
+      <SectionTitle icon="🏟️" title="Gimnasios" subtitle="Aquí controlas todo: cada gimnasio con su líder, sus criaturas y sus mejoras, y más abajo el Alto Mando y el Campeón. Pulsa uno para entrar." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {s.gyms.map((g) => {
           const color = TYPE_META[g.type].color;
@@ -76,6 +77,8 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
         })}
       </div>
 
+      <EliteSection />
+
       <Drawer open={!!sel} onClose={closeGym} accent={sel ? TYPE_META[sel.type].color : undefined}>
         {sel && (() => {
           const color = TYPE_META[sel.type].color;
@@ -95,12 +98,8 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
                 <Stat icon="💥" label="Brechas" value={sel.breaches} />
                 <Stat icon="🏆" label="Tope nivel" value={gymMaxLevel(sel.number)} />
               </div>
+              <LeaderPanel leader={leader} />
               <div className="card p-3">
-                <div className="mb-2 flex items-center gap-3">
-                  <Portrait look={leader.look} color={color} size={52} />
-                  <div className="flex-1"><div className="font-bold text-white">{leader.name}</div><div className="text-xs text-slate-400">{leader.title} · Poder {leaderDefense(s, leader)}</div></div>
-                  <button className="btn btn-ghost !py-1 text-xs" onClick={() => go('lideres')}>Gestionar</button>
-                </div>
                 <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
                 <TeamSlots s={s} leader={leader} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={isUnlocked(s, 'teamEdit') ? () => setPicker({ mode: 'add' }) : undefined} onSelect={(id) => setMemberId(id)} />
                 {!isUnlocked(s, 'teamEdit') && <div className="mt-2"><LockNote text={`Equipo: ${lockText(s, 'teamEdit')}`} /></div>}

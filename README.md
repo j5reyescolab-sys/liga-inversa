@@ -25,7 +25,7 @@ client/src
   persistence/  interfaz GameRepository + localStorage
   store/        GameProvider (reloj, guardado, progreso offline), useRoute
   components/   piezas visuales reutilizables
-  pages/        Panel, Gimnasios, Colección, Líderes, Alto Mando, Aspirantes
+  pages/        Panel, Mapa, Gimnasios (con líderes y Alto Mando), Colección (con tienda)
 server/src      API REST (Express + TS) con rutas stub y bus de eventos listo para WebSockets
 ```
 

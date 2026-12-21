@@ -1,6 +1,7 @@
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
 import { MAX_MOVES, MAX_TEAM_SIZE, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import { CATALOG, newCreatureFrom } from '../data/catalog';
 import type { Feature } from '../domain/constants';
 import { isUnlocked } from '../domain/formulas';
 import { MAX_LEADER_LEVEL } from '../domain/constants';
@@ -22,7 +23,7 @@ import {
   leaderXpToNext,
   statAtMax,
 } from '../domain/formulas';
-import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, statTrainCost } from '../domain/formulas';
+import { eliteTypeChangeCost, eliteUpgradeCost, MAX_CREATURE_STAT, STAT_TRAIN_GAIN, statTrainCost } from '../domain/formulas';
 import type { AvatarConfig } from '../domain/avatar';
 import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey, Stats } from '../domain/types';
 import { pushLog } from './log';
@@ -282,5 +283,46 @@ export function swapGuard(s: GameState, outId: string, inId: string): boolean {
   out.status = 'available';
   out.guardSegment = null;
   pushLog(s, 'mejora', `${inn.name} releva a ${out.name} en el mini combate del tramo ${inn.guardSegment}.`);
+  return true;
+}
+
+/** Compra un bicho del catálogo con gemas: aparece libre en tu colección. */
+export function buyCreature(s: GameState, catalogId: string): boolean {
+  if (locked(s, 'buyCreatures')) return false;
+  const entry = CATALOG.find((e) => e.id === catalogId);
+  if (!entry) return false;
+  const cost: Cost = { gemas: entry.price };
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  s.purchaseCounter += 1;
+  s.creatures.push(newCreatureFrom(entry, `cr-b${s.purchaseCounter}`));
+  pushLog(s, 'mejora', `Compras a ${entry.name} (${entry.type}) para tu colección.`);
+  return true;
+}
+
+/** Sube un nivel a un miembro del Alto Mando o al Campeón (id "champion"). */
+export function upgradeElite(s: GameState, id: string): boolean {
+  if (locked(s, 'gymLevel')) return false;
+  const target = id === 'champion' ? s.champion : s.elite.find((e) => e.id === id);
+  if (!target) return false;
+  const cost = eliteUpgradeCost(target.level);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  target.level += 1;
+  pushLog(s, 'mejora', `${target.name} sube al nivel ${target.level}.`);
+  return true;
+}
+
+/** Cambia el tipo principal de un miembro del Alto Mando. */
+export function changeEliteType(s: GameState, id: string, newType: CreatureType): boolean {
+  if (locked(s, 'gymType')) return false;
+  const e = s.elite.find((x) => x.id === id);
+  if (!e || e.type === newType) return false;
+  const cost = eliteTypeChangeCost(e.level);
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  e.type = newType;
+  if (e.team[0]) e.team[0].type = newType;
+  pushLog(s, 'mejora', `${e.name} pasa a especializarse en ${newType}. Los aspirantes tendrán que readaptarse.`);
   return true;
 }

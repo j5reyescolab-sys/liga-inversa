@@ -157,6 +157,8 @@ export const MAX_CREATURE_STAT = 160;
 export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ gemas: 30 + Math.floor(c.stats[k] / 2) });
 export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 2, def: 2, spd: 2 };
 export const learnMoveCost = (c: Creature): Cost => ({ gemas: 60 + 40 * (c.moves.length - 1) });
+export const eliteUpgradeCost = (level: number): Cost => ({ gemas: 40 * level });
+export const eliteTypeChangeCost = (level: number): Cost => ({ gemas: 25 * level });
 export const TRAIN_CREATURE_COST: Cost = { gemas: 30 };
 
 export const canAfford = (r: Resources, cost: Cost): boolean => (cost.gemas ?? 0) <= r.gemas;

@@ -1,17 +1,57 @@
 import { useState } from 'react';
+import { CreatureArt } from '../components/art';
 import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
-import { ActionButton, Drawer, LockNote, SectionTitle } from '../components/ui';
+import { ActionButton, Drawer, LockNote, RarityBadge, SectionTitle, TypeBadge } from '../components/ui';
+import { CATALOG } from '../data/catalog';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
 import { TRAIN_CREATURE_COST, isUnlocked, lockText, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
+
+function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t: CreatureType | 'all') => void; pill: (a: boolean) => string }) {
+  const { state: s, dispatch } = useGame();
+  const lock = lockText(s, 'buyCreatures');
+  const list = CATALOG.filter((e) => type === 'all' || e.type === type);
+  return (
+    <div>
+      {lock && <div className="mb-3"><LockNote text={`Tienda: ${lock}`} /></div>}
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        <button className={pill(type === 'all')} onClick={() => setType('all')}>Todos</button>
+        {CREATURE_TYPES.map((t) => (
+          <button key={t} className={pill(type === t)} onClick={() => setType(t)}>{TYPE_META[t].icon} {TYPE_META[t].label}</button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {list.map((e) => {
+          const color = TYPE_META[e.type].color;
+          const afford = s.resources.gemas >= e.price;
+          return (
+            <div key={e.id} className="card anim-fade p-3 text-center" style={{ ['--accent' as string]: color }}>
+              <div className="flex justify-between"><RarityBadge rarity={e.rarity} /><span className="text-[10px] text-slate-500">Nv. 5</span></div>
+              <CreatureArt id={e.id} type={e.type} size={80} className="mx-auto anim-float" />
+              <div className="font-display text-sm font-extrabold text-white">{e.name}</div>
+              <div className="mt-1"><TypeBadge type={e.type} /></div>
+              <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-slate-400">
+                <span title="Vida">❤️{e.stats.hp}</span><span title="Ataque">⚔️{e.stats.atk}</span><span title="Defensa">🛡️{e.stats.def}</span><span title="Velocidad">💨{e.stats.spd}</span>
+              </div>
+              <button className="btn mt-2 w-full !py-1.5 text-xs" disabled={!!lock || !afford} onClick={() => dispatch({ type: 'buyCreature', catalogId: e.id })}>
+                {lock ? '🔒 Bloqueado' : `Comprar · 💎 ${e.price}`}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function Collection() {
   const { state: s, dispatch } = useGame();
   const [type, setType] = useState<CreatureType | 'all'>('all');
   const [status, setStatus] = useState<CreatureStatus | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'mine' | 'shop'>('mine');
 
   const list = s.creatures.filter((c) => (type === 'all' || c.type === type) && (status === 'all' || c.status === status));
   const sel = s.creatures.find((c) => c.id === selectedId) ?? null;
@@ -19,7 +59,13 @@ export function Collection() {
 
   return (
     <div>
-      <SectionTitle icon="🐾" title="Colección" subtitle={`${s.creatures.length} criaturas. Selecciona una para ver sus estadísticas, entrenarla o asignarla a un líder.`} />
+      <SectionTitle icon="🐾" title="Colección" subtitle={tab === 'mine' ? `${s.creatures.length} criaturas. Selecciona una para ver sus estadísticas, entrenarla o asignarla a un gimnasio.` : 'Compra con gemas los bichos que quieras y dáselos al gimnasio o al camino que prefieras.'} />
+      <div className="mb-4 flex gap-2">
+        <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis bichos</button>
+        <button className={pill(tab === 'shop')} onClick={() => setTab('shop')}>🛒 Tienda de bichos</button>
+      </div>
+      {tab === 'shop' && <Shop type={type} setType={setType} pill={pill} />}
+      {tab === 'mine' && (<>
       <div className="mb-4 space-y-2">
         <div className="flex flex-wrap gap-1.5">
           <button className={pill(type === 'all')} onClick={() => setType('all')}>Todos</button>
@@ -41,6 +87,8 @@ export function Collection() {
         ))}
       </div>
       {list.length === 0 && <p className="py-10 text-center text-slate-500">Ninguna criatura coincide con el filtro.</p>}
+
+      </>)}
 
       <Drawer open={!!sel} onClose={() => setSelectedId(null)} accent={sel ? TYPE_META[sel.type].color : undefined}>
         {sel && (

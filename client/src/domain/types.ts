@@ -171,6 +171,8 @@ export interface GameState {
   introDone: boolean;
   /** Ciclos hasta que llegue el siguiente aspirante (0 = ninguno esperando). */
   nextArrival: number;
+  /** Para dar identificadores a los bichos comprados. */
+  purchaseCounter: number;
   /** Premio por mostrar al jugador. */
   pendingReward: Reward | null;
   resources: Resources;
@@ -230,5 +232,8 @@ export type GameAction =
   | { type: 'removeGuard'; creatureId: string }
   | { type: 'swapGuard'; outId: string; inId: string }
   | { type: 'tick'; count: number }
+  | { type: 'buyCreature'; catalogId: string }
+  | { type: 'upgradeElite'; id: string }
+  | { type: 'changeEliteType'; id: string; newType: CreatureType }
   | { type: 'dismissReward' }
   | { type: 'reset' };

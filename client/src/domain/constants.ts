@@ -17,8 +17,8 @@ export const CROSS_TICKS = 3;
 export const TRAINING_TICKS = 15;
 export const TRAINING_XP = 60;
 export const STAGE_COUNT = 13; // 8 gimnasios + 4 Alto Mando + Campeón
-export const SAVE_KEY = 'liga-inversa:save:v7';
-export const SAVE_VERSION = 7;
+export const SAVE_KEY = 'liga-inversa:save:v8';
+export const SAVE_VERSION = 8;
 
 /** Sin URL real todavía: la donación es 100% voluntaria y no da ventajas. */
 export const DONATION_URL: string | null = null;
@@ -91,6 +91,7 @@ export const giveUpReward = (stage: number, difficulty: number): number =>
   Math.round((10 + 5 * stage) * (0.6 + 0.2 * difficulty));
 
 export type Feature =
+  | 'buyCreatures'
   | 'teamEdit'
   | 'gymLevel'
   | 'creatureTrain'
@@ -105,6 +106,7 @@ export type Feature =
 
 /** Veces que la Liga debe ser superada para desbloquear cada mejora. */
 export const FEATURE_UNLOCKS: Record<Feature, { clears: number; label: string }> = {
+  buyCreatures: { clears: 1, label: 'Comprar bichos en la tienda' },
   teamEdit: { clears: 1, label: 'Cambiar los equipos defensivos' },
   gymLevel: { clears: 1, label: 'Subir el nivel de los gimnasios' },
   creatureTrain: { clears: 2, label: 'Entrenar criaturas' },

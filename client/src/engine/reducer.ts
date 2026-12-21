@@ -2,6 +2,9 @@ import type { GameAction, GameState } from '../domain/types';
 import { createInitialState } from '../data/seed';
 import {
   assignCreature,
+  buyCreature,
+  changeEliteType,
+  upgradeElite,
   changeGymType,
   expandGymTeam,
   forgetMove,
@@ -34,6 +37,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'swapCreature':
       ok = swapCreature(s, action.outId, action.inId);
+      break;
+    case 'buyCreature':
+      ok = buyCreature(s, action.catalogId);
+      break;
+    case 'upgradeElite':
+      ok = upgradeElite(s, action.id);
+      break;
+    case 'changeEliteType':
+      ok = changeEliteType(s, action.id, action.newType);
       break;
     case 'trainStat':
       ok = trainStat(s, action.creatureId, action.stat);

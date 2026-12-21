@@ -1,10 +1,9 @@
-import { Portrait } from '../components/art';
-import { ChallengerTrack } from '../components/ChallengerTrack';
-import { LevelChip, ProgressBar, SectionTitle, TypeBadge } from '../components/ui';
+import { Portrait } from './art';
+import { ChallengerTrack } from './ChallengerTrack';
+import { LevelChip, ProgressBar, TypeBadge } from './ui';
 import { STAGE_NAMES } from '../domain/constants';
 import { challengerPower, formatDuration, obstaclePower, typeAdvantage, winChance } from '../domain/formulas';
-import type { ChallengerStatus } from '../domain/types';
-import { useGame } from '../store/GameProvider';
+import type { Challenger, ChallengerStatus, GameState } from '../domain/types';
 
 const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: string }> = {
   avanzando: { label: 'Avanzando', color: '#4ade80', icon: '🚶' },
@@ -14,33 +13,15 @@ const STATUS: Record<ChallengerStatus, { label: string; color: string; icon: str
   cruzando: { label: 'Mini combate en el camino', color: '#facc15', icon: '🛤️' },
 };
 
-export function Challengers() {
-  const { state: s, speed, setSpeed } = useGame();
+export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
+  const st = STATUS[c.status];
+  const adv = typeAdvantage(s, c);
+  const def = Math.round(obstaclePower(s, c) * adv);
+  const atk = challengerPower(c);
+  const chance = winChance(atk, def);
   return (
-    <div>
-      <SectionTitle
-        icon="⚔️"
-        title="Aspirantes NPC"
-        subtitle="Entrenadores que intentan superar tu Liga. La simulación avanza sola: si resisten, ganas recursos y honor; si la superan, pierdes honor."
-        right={
-          <div className="flex items-center gap-1 rounded-xl bg-black/30 p-1 text-xs">
-            {[0, 1, 3, 8].map((v) => (
-              <button key={v} onClick={() => setSpeed(v)} className={`rounded-lg px-3 py-1.5 font-bold ${speed === v ? 'bg-violet-500 text-white' : 'text-slate-400 hover:text-white'}`}>
-                {v === 0 ? '⏸ Pausa' : `x${v}`}
-              </button>
-            ))}
-          </div>
-        }
-      />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {s.challengers.map((c) => {
-          const st = STATUS[c.status];
-          const adv = typeAdvantage(s, c);
-          const def = Math.round(obstaclePower(s, c) * adv);
-          const atk = challengerPower(c);
-          const chance = winChance(atk, def);
-          return (
-            <div key={c.id} className="card anim-fade p-4">
+
+<div className="card anim-fade p-4">
               <div className="flex gap-3">
                 <Portrait look={c.look} color="#7c5cff" size={72} className="shrink-0 rounded-2xl" />
                 <div className="min-w-0 flex-1">
@@ -72,12 +53,5 @@ export function Challengers() {
                   label={<><span>Ataque {atk} vs Defensa {def} <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>(tipos x{adv.toFixed(1)})</b></span><span>Prob. de superar: {Math.round(chance * 100)}%</span></>} />
               </div>
             </div>
-          );
-        })}
-      </div>
-      <div className="mt-6 rounded-xl border border-dashed border-white/15 p-3 text-xs text-slate-500">
-        🧪 Simulación inicial: cada combate se resuelve por poder total con una probabilidad logística (<code>engine/simulation.ts → resolveBattle</code>). Aquí se enchufará el motor de combate real.
-      </div>
-    </div>
   );
 }

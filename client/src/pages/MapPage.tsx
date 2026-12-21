@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { ChallengerCard } from '../components/ChallengerCard';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { Drawer, LockNote, SectionTitle } from '../components/ui';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
-import { guardPower, isUnlocked, lockText } from '../domain/formulas';
+import { maxActiveChallengers } from '../domain/constants';
+import { formatDuration, guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import type { Go } from '../store/useRoute';
 
@@ -50,8 +52,8 @@ export function MapPage({ go }: { go: Go }) {
           <line x1={NODES[6][0]} y1={NODES[6][1]} x2={NODES[7][0]} y2={NODES[7][1]} stroke="#185FA5" strokeWidth="3" strokeDasharray="8 6" />
 
           {NODES.map((n, i) => (
-            <g key={i} className="cursor-pointer" onClick={() => (i < 8 ? go('gimnasios', s.gyms[i].id) : go('elite'))}>
-              <title>{i < 8 ? `Entrar en ${s.gyms[i].name}` : i === 12 ? 'Ver al Campeón' : 'Ver el Alto Mando'}</title>
+            <g key={i} className="cursor-pointer" onClick={() => go('gimnasios', i < 8 ? s.gyms[i].id : undefined)}>
+              <title>{i < 8 ? `Entrar en ${s.gyms[i].name}` : 'Ver el Alto Mando y el Campeón en Gimnasios'}</title>
               <circle cx={n[0]} cy={n[1]} r={i >= 8 ? 8 : 10} fill={i === 12 ? '#fbbf24' : i >= 8 ? '#a78bfa' : TYPE_META[s.gyms[i].type].color} stroke="#333" strokeWidth="2" />
               <text x={n[0]} y={n[1] + (i >= 7 && i <= 11 ? -15 : i === 12 ? -15 : 25)} textAnchor="middle" fontSize="11" fontWeight="bold" fill="#222">{LABELS[i]}</text>
             </g>
@@ -85,15 +87,19 @@ export function MapPage({ go }: { go: Go }) {
         </svg>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
-        {s.challengers.map((c, i) => (
-          <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2 py-1">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: DOT_COLORS[i % 5] }} />
-            {c.name} · {STAGE_NAMES[Math.min(c.stage, 12)]} · {c.status}
-          </span>
-        ))}
-      </div>
-      <p className="mt-3 text-xs text-slate-500">Pulsa un gimnasio para entrar en él (o el Alto Mando para verlo). Cada círculo del camino es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
+      <p className="mt-3 text-xs text-slate-500">Pulsa un gimnasio para entrar en él (el Alto Mando te lleva a la sección de Gimnasios). Cada círculo del camino es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
+
+      <section className="mt-6">
+        <h2 className="mb-1 font-display text-xl font-extrabold text-white">⚔️ Aspirantes en tu Liga</h2>
+        <p className="mb-3 text-sm text-slate-400">
+          Cada color del mapa es uno de ellos. Si te superan, recibes gemas; si se rinden, también unas pocas.
+          {s.challengers.length < maxActiveChallengers(s.totals.leagueBreaches) && s.nextArrival > 0 && <> Próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b>.</>}
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {s.challengers.map((c) => <ChallengerCard key={c.id} c={c} s={s} />)}
+        </div>
+        {s.challengers.length === 0 && <p className="text-sm text-slate-500">No hay aspirantes ahora mismo: aprovecha para preparar la Liga.</p>}
+      </section>
 
       <Drawer open={seg !== null} onClose={() => setSeg(null)} accent={guard ? TYPE_META[guard.type].color : undefined}>
         {seg !== null && (
