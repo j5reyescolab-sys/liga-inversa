@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { DONATION_URL, SPEED_COSTS } from '../domain/constants';
-import { leagueLevel } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import { ROUTES } from '../store/useRoute';
 import type { Route } from '../store/useRoute';
@@ -26,18 +25,24 @@ function ResourceBar() {
   );
 }
 
-function ProfileCard() {
+function ProfileCard({ compact = false }: { compact?: boolean }) {
   const { state, dispatch } = useGame();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)} className="card card-hover mb-4 flex w-full items-center gap-3 p-2 text-left" title="Editar personaje">
-        <Avatar cfg={state.player.avatar} size={44} square rounded={14} />
-        <div className="min-w-0">
-          <div className="truncate text-sm font-extrabold text-white">{state.player.name}</div>
-          <div className="text-[11px] text-slate-400">✏️ Editar personaje</div>
-        </div>
-      </button>
+      {compact ? (
+        <button onClick={() => setOpen(true)} title="Editar personaje" className="md:hidden">
+          <Avatar cfg={state.player.avatar} size={36} square rounded={12} />
+        </button>
+      ) : (
+        <button onClick={() => setOpen(true)} className="card card-hover mb-5 flex w-full items-center gap-3 p-2 text-left" title="Editar personaje">
+          <Avatar cfg={state.player.avatar} size={52} square rounded={14} />
+          <div className="min-w-0">
+            <div className="truncate text-base font-extrabold text-white">{state.player.name}</div>
+            <div className="text-[11px] text-slate-400">✏️ Editar personaje</div>
+          </div>
+        </button>
+      )}
       <Drawer open={open} onClose={() => setOpen(false)} accent="#7c5cff" wide>
         <h2 className="mb-3 font-display text-xl font-extrabold text-white">Tu personaje</h2>
         <CharacterEditor
@@ -68,7 +73,7 @@ function DonateButton() {
       <Drawer open={open} onClose={() => setOpen(false)} accent="#fbbf24">
         <h2 className="font-display text-xl font-extrabold text-white">☕ Donación voluntaria</h2>
         <p className="mt-3 text-sm text-slate-300">
-          Liga Inversa es <b>gratis</b> y <b>no es pay-to-win</b>. Nada se puede comprar: ni niveles, ni criaturas, ni recursos, ni mejoras.
+          El juego es <b>gratis</b> y <b>no es pay-to-win</b>. Nada se puede comprar: ni niveles, ni Kurimons, ni recursos, ni mejoras.
         </p>
         <p className="mt-3 text-sm text-slate-300">
           Si quieres ayudar a mantener los servidores y el desarrollo, puedes donar. <b>La donación no da ninguna recompensa ni ventaja dentro del juego.</b>
@@ -91,14 +96,6 @@ export function Layout({ route, go, children }: { route: Route; go: (r: Route) =
     <div className="flex min-h-screen">
       {/* Menú lateral (escritorio) */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/5 bg-black/30 p-4 backdrop-blur md:flex">
-        <div className="mb-6">
-          <div className="font-display text-xl font-extrabold leading-tight text-white">
-            🏆 Liga <span className="text-gold">Inversa</span>
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            {state.leagueName} · Nivel {leagueLevel(state)}
-          </div>
-        </div>
         <ProfileCard />
         <nav className="flex flex-1 flex-col gap-1">
           {ROUTES.map((r) => (
@@ -119,7 +116,7 @@ export function Layout({ route, go, children }: { route: Route; go: (r: Route) =
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-white/5 bg-ink-950/80 px-4 py-2.5 backdrop-blur">
-          <div className="font-display text-base font-extrabold text-white md:hidden">🏆 Liga Inversa</div>
+          <ProfileCard compact />
           <ResourceBar />
           <div className="flex items-center gap-1 text-xs" title="Velocidad de la simulación">
             {[0, 1, 3, 8].map((v) => {

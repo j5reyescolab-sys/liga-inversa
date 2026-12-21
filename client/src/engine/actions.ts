@@ -185,7 +185,7 @@ export function expandGymTeam(s: GameState, gymId: string): boolean {
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
   g.teamSize += 1;
-  pushLog(s, 'mejora', `${g.name} amplía su equipo defensivo a ${g.teamSize} criaturas.`);
+  pushLog(s, 'mejora', `${g.name} amplía su equipo defensivo a ${g.teamSize} Kurimons.`);
   return true;
 }
 
@@ -297,7 +297,7 @@ export function buyCreature(s: GameState, catalogId: string): boolean {
   pay(s, cost);
   s.purchaseCounter += 1;
   s.creatures.push(newCreatureFrom(entry, `cr-b${s.purchaseCounter}`));
-  pushLog(s, 'mejora', `Compras a ${entry.name} (${entry.type}) para tu colección.`);
+  pushLog(s, 'mejora', `Compras a ${entry.name} (${entry.type}) para tu Kuridex.`);
   return true;
 }
 

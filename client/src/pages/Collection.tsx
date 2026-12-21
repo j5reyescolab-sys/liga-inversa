@@ -5,6 +5,7 @@ import { CreatureDetailBody } from '../components/CreatureDetail';
 import { ActionButton, Drawer, LockNote, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
 import { typesOf } from '../domain/typechart';
 import { CATALOG } from '../data/catalog';
+import { BRANCHED } from '../data/kuridex';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
 import { TRAIN_CREATURE_COST, isUnlocked, lockText, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
@@ -86,12 +87,12 @@ function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t:
             </div>
             <div>
               <div className="mb-1 text-xs font-bold text-slate-300">Familia evolutiva</div>
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {open.family.map((no, i) => {
                   const f = CATALOG.find((x) => x.no === no)!;
                   return (
                     <div key={no} className="flex items-center gap-2">
-                      {i > 0 && <span className="text-slate-500">→</span>}
+                      {i > 0 && <span className="text-slate-500">{BRANCHED.includes(no) && i > 1 ? '/' : '→'}</span>}
                       <button onClick={() => setOpenNo(no)} className={`rounded-lg p-1 ${no === open.no ? 'ring-2 ring-violet-400' : ''}`}>
                         <CreatureArt id={f.id} type={f.type} name={f.name} size={64} />
                         <div className="text-[10px] text-slate-400">{f.name}</div>
@@ -117,7 +118,7 @@ export function Collection() {
   const [type, setType] = useState<CreatureType | 'all'>('all');
   const [status, setStatus] = useState<CreatureStatus | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>('mine');
+  const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>('dex');
 
   const list = s.creatures.filter((c) => (type === 'all' || typesOf(c).includes(type)) && (status === 'all' || c.status === status));
   const sel = s.creatures.find((c) => c.id === selectedId) ?? null;
@@ -125,11 +126,11 @@ export function Collection() {
 
   return (
     <div>
-      <SectionTitle icon="🐾" title="Colección" subtitle={tab === 'mine' ? `${s.creatures.length} criaturas. Selecciona una para ver sus estadísticas, entrenarla o asignarla a un gimnasio.` : 'Compra con gemas los bichos que quieras y dáselos al gimnasio o al camino que prefieras.'} />
+      <SectionTitle icon="📖" title="Kuridex" subtitle={tab === 'mine' ? `Tienes ${s.creatures.length} Kurimons. Selecciona uno para ver sus estadísticas, entrenarlo o asignarlo a un gimnasio.` : 'Compra con gemas los Kurimons que quieras y dáselos al gimnasio o al camino que prefieras.'} />
       <div className="mb-4 flex gap-2">
-        <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis bichos</button>
-        <button className={pill(tab === 'shop')} onClick={() => setTab('shop')}>🛒 Tienda de bichos</button>
-        <button className={pill(tab === 'dex')} onClick={() => setTab('dex')}>📖 Kuridex</button>
+        <button className={pill(tab === 'dex')} onClick={() => setTab('dex')}>📖 Los 151</button>
+        <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis Kurimons</button>
+        <button className={pill(tab === 'shop')} onClick={() => setTab('shop')}>🛒 Tienda</button>
       </div>
       {tab === 'shop' && <Shop type={type} setType={setType} pill={pill} />}
       {tab === 'dex' && <Dex type={type} setType={setType} pill={pill} />}
@@ -154,7 +155,7 @@ export function Collection() {
           <CreatureCard key={c.id} c={c} s={s} selected={c.id === selectedId} onClick={() => setSelectedId(c.id)} />
         ))}
       </div>
-      {list.length === 0 && <p className="py-10 text-center text-slate-500">Ninguna criatura coincide con el filtro.</p>}
+      {list.length === 0 && <p className="py-10 text-center text-slate-500">Ningún Kurimon coincide con el filtro.</p>}
 
       </>)}
 

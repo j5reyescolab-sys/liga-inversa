@@ -77,7 +77,7 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
         {[
           ['⚔️', 'Aspirantes activos', s.challengers.length, '#fb923c'],
           ['🏟️', 'Gimnasios', s.gyms.length, '#a78bfa'],
-          ['🐾', 'Criaturas', s.creatures.length, '#4ade80'],
+          ['🐾', 'Kurimons', s.creatures.length, '#4ade80'],
           ['🏅', 'Honor', s.resources.honor, '#f0abfc'],
           ['⏱️', s.totals.leagueBreaches ? 'Tiempo medio en superarte' : 'Nadie te ha superado', s.totals.leagueBreaches ? formatDuration(Math.round(s.totals.clearTicksTotal / s.totals.leagueBreaches)) : '—', '#fbbf24'],
         ].map(([icon, label, value, color]) => (
@@ -91,7 +91,7 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
 
       <section>
         <h2 className="mb-2 font-display text-lg font-extrabold text-white">Accesos rápidos</h2>
-        <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
           {ROUTES.filter((r) => r.id !== 'panel').map((r) => (
             <button key={r.id} onClick={() => go(r.id)} className="card card-hover flex flex-col items-center gap-1 py-3 text-sm font-bold text-white">
               <span className="text-2xl">{r.icon}</span>

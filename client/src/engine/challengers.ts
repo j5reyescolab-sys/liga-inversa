@@ -14,7 +14,7 @@ const pick = <T,>(arr: T[], rng: () => number): T => arr[Math.floor(rng() * arr.
 /** Región de una etapa: 0 = gimnasios 1-3, 1 = gimnasios 4-6, 2 = gimnasios 7-8 y Alto Mando I, 3 = el resto. */
 export const regionOf = (stage: number): number => (stage <= 2 ? 0 : stage <= 5 ? 1 : stage <= 8 ? 2 : 3);
 /** Bichos entre los que puede elegir un aspirante en cada región (máximo 10 en la primera). */
-export const REGION_POOL_SIZE = [10, 25, 50, 100];
+export const REGION_POOL_SIZE = [10, 30, 75, 151];
 /** Tamaño del equipo que saca al combate en cada región. */
 export const regionTeamSize = (stage: number): number => 3 + regionOf(stage);
 

@@ -1,4 +1,4 @@
-// Kuridex: los 100 Kurimons de Joan y Kurixiva (láminas 001-100). Tipo asignado según su ilustración.
+// Kuridex: los 151 Kurimons de Joan y Kurixiva. Tipo asignado según su ilustración.
 import type { CreatureType, Rarity } from '../domain/types';
 
 export interface KurimonRow {
@@ -60,6 +60,40 @@ const TABLE = `
 098 Fénixor fuego L
 099 Celestior dragon L
 100 Primordior dragon L
+101 Farolín agua C|102 Faralor agua P
+103 Nebulín psiquico C|104 Nebulor psiquico P
+105 Anemonín agua C|106 Anemalor agua P
+107 Cactín planta C|108 Cactalor planta P
+109 Tejonín tierra C|110 Tejonalor tierra P
+111 Grullalor volador P
+112 Pandalor lucha P
+113 Alpacalor hada C
+114 Escorpín tierra C|115 Escorpalor veneno P
+116 Bufalín roca C|117 Bufalor roca P
+118 Cabralia planta C
+119 Bonsalor planta R
+120 Perezalor planta C
+121 Calamarín agua C|122 Calamalor agua P
+123 Lunapezín agua C|124 Pezlunalor agua P
+125 Rayín agua C|126 Rayalor agua P
+127 Mapalor psiquico R
+128 Libelalor bicho R
+129 Pingualor hielo R
+130 Cocodralor agua R
+131 Paradisior fuego R
+132 Arañalor bicho R
+133 Elefalor tierra R
+134 Ajolotín agua C|135 Ajolalor agua R
+136 Narvalón agua R
+137 Camaleor normal C
+138 Lobín normal C|139 Marealor agua P|140 Voltalor electrico P|141 Fogalor fuego P
+142 Engranalor acero R
+143 Dunkín agua C|144 Dunkalor agua P
+145 Caparacín roca C|146 Caparazalor roca P
+147 Arquealor dragon R
+148 Koalalor normal C
+149 Nubecín volador C|150 Nublalor volador P
+151 Kurixín normal R
 `;
 
 const SECOND: Record<number, CreatureType> = {
@@ -69,6 +103,11 @@ const SECOND: Record<number, CreatureType> = {
   62: 'lucha', 68: 'roca', 70: 'veneno', 71: 'veneno', 73: 'veneno', 76: 'planta', 78: 'hada', 80: 'tierra',
   82: 'electrico', 83: 'planta', 85: 'dragon', 87: 'agua', 89: 'roca', 91: 'hielo', 93: 'veneno', 94: 'siniestro',
   95: 'dragon', 96: 'volador', 97: 'volador', 98: 'volador', 99: 'psiquico', 100: 'hada',
+  102: 'electrico', 104: 'volador', 106: 'hada', 108: 'lucha', 110: 'roca', 111: 'lucha', 112: 'planta', 113: 'normal',
+  115: 'tierra', 117: 'planta', 118: 'normal', 119: 'hada', 120: 'normal', 122: 'siniestro', 124: 'psiquico',
+  126: 'volador', 127: 'siniestro', 128: 'volador', 129: 'agua', 130: 'electrico', 131: 'volador', 132: 'veneno',
+  133: 'normal', 135: 'hada', 136: 'hielo', 137: 'psiquico', 144: 'roca', 146: 'tierra', 147: 'volador',
+  148: 'planta', 150: 'dragon', 151: 'psiquico',
 };
 
 export const KURIDEX: KurimonRow[] = TABLE.split(/[|\n]/)
@@ -85,8 +124,13 @@ export const CHAINS: number[][] = [
   [27, 28], [29, 30, 31], [32, 33, 34], [35, 36], [37, 38], [39, 40], [41, 42], [43, 44, 45], [46, 47], [48, 49],
   [50, 51], [52, 53], [54, 55], [56, 57], [58, 59], [60, 61, 62], [63, 64, 65], [66, 67, 68], [69, 70, 71], [72, 73],
   [74, 75, 76], [77, 78], [79, 80], [81, 82], [83], [84, 85], [86, 87], [88, 89], [90, 91], [92, 93, 94], [95], [96],
-  [97], [98], [99], [100],
+  [97], [98], [99], [100], [101, 102], [103, 104], [105, 106], [107, 108], [109, 110], [111], [112], [113], [114, 115],
+  [116, 117], [118], [119], [120], [121, 122], [123, 124], [125, 126], [127], [128], [129], [130], [131], [132], [133],
+  [134, 135], [136], [137], [138, 139, 140, 141], [142], [143, 144], [145, 146], [147], [148], [149, 150], [151],
 ];
+
+/** Formas que evolucionan todas desde la primera de la familia (no una detrás de otra). */
+export const BRANCHED: number[] = [139, 140, 141];
 
 /** Ruta pública de la ilustración de un Kurimon. */
 export const kuriImage = (no: number): string => `${import.meta.env.BASE_URL}kurimons/${String(no).padStart(3, '0')}.jpg`;

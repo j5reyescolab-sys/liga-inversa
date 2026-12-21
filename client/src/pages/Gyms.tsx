@@ -48,7 +48,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
 
   return (
     <div>
-      <SectionTitle icon="🏟️" title="Gimnasios" subtitle="Aquí controlas todo: cada gimnasio con su líder, sus criaturas y sus mejoras, y más abajo el Alto Mando y el Campeón. Pulsa uno para entrar." />
+      <SectionTitle icon="🏟️" title="Gimnasios" subtitle="Aquí controlas todo: cada gimnasio con su líder, sus Kurimons y sus mejoras, y más abajo el Alto Mando y el Campeón. Pulsa uno para entrar." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {s.gyms.map((g) => {
           const color = TYPE_META[g.type].color;
@@ -106,7 +106,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
                 <div className="mb-1 text-xs font-bold text-slate-400">Equipo defensivo</div>
                 <TeamSlots s={s} leader={leader} onRemove={isUnlocked(s, 'teamEdit') ? (id) => dispatch({ type: 'unassign', creatureId: id }) : undefined} onAdd={() => setPicker({ mode: 'add' })} onSelect={(id) => setMemberId(id)} />
                 {!isUnlocked(s, 'teamEdit') && <div className="mt-2"><LockNote text={`Equipo: ${lockText(s, 'teamEdit')}`} /></div>}
-                <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir una criatura, o una criatura para cambiarla o editar sus ataques.</p>
+                <p className="mt-1 text-[10px] text-slate-500">Pulsa un hueco libre para añadir un Kurimon, o un Kurimon para cambiarlo o editar sus ataques.</p>
               </div>
               {(() => {
                 const last = s.battles.find((b) => b.kind === 'gym' && b.place === sel.name);
@@ -166,7 +166,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
           <CreatureDetailBody c={member} s={s} dispatch={dispatch}>
             {isUnlocked(s, 'teamEdit') ? (
               <>
-                <button className="btn w-full" onClick={() => setPicker({ mode: 'swap', outId: member.id })}>🔁 Cambiar por otra criatura</button>
+                <button className="btn w-full" onClick={() => setPicker({ mode: 'swap', outId: member.id })}>🔁 Cambiar por otro Kurimon</button>
                 <button className="btn btn-ghost w-full" onClick={() => { dispatch({ type: 'unassign', creatureId: member.id }); setMemberId(null); }}>↩ Quitar del equipo</button>
               </>
             ) : (

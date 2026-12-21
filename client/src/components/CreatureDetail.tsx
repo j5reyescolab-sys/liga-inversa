@@ -84,7 +84,7 @@ export function CreaturePicker({ s, leader, onPick, disabled = false }: { s: Gam
           <b className="w-12 text-right text-sm" style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
         </button>
       ))}
-      {rows.length === 0 && <p className="text-sm text-slate-500">No quedan criaturas libres. Retira alguna de otro equipo o del mapa.</p>}
+      {rows.length === 0 && <p className="text-sm text-slate-500">No quedan Kurimons libres. Retira alguno de otro equipo o del mapa.</p>}
     </div>
   );
 }

@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { BattleReportView } from '../components/BattleReportView';
-import { ChallengerCard } from '../components/ChallengerCard';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { Drawer, LockNote, SectionTitle } from '../components/ui';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
-import { maxActiveChallengers } from '../domain/constants';
-import { formatDuration, guardPower, isUnlocked, lockText } from '../domain/formulas';
+import { guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import type { Go } from '../store/useRoute';
 
@@ -91,20 +89,8 @@ export function MapPage({ go }: { go: Go }) {
       <p className="mt-3 text-xs text-slate-500">Pulsa un gimnasio para entrar en él (el Alto Mando te lleva a la sección de Gimnasios). Cada círculo del camino es un mini combate; los vacíos (“+”) son tramos sin guardián. El barco cruza el mar entre el Gimnasio 7 y el 8. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
 
       <section className="mt-6">
-        <h2 className="mb-1 font-display text-xl font-extrabold text-white">⚔️ Aspirantes en tu Liga</h2>
-        <p className="mb-3 text-sm text-slate-400">
-          Cada color del mapa es uno de ellos. Si te superan, recibes gemas; si se rinden, también unas pocas.
-          {s.challengers.length < maxActiveChallengers(s.totals.leagueBreaches) && s.nextArrival > 0 && <> Próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b>.</>}
-        </p>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {s.challengers.map((c) => <ChallengerCard key={c.id} c={c} s={s} />)}
-        </div>
-        {s.challengers.length === 0 && <p className="text-sm text-slate-500">No hay aspirantes ahora mismo: aprovecha para preparar la Liga.</p>}
-      </section>
-
-      <section className="mt-6">
         <h2 className="mb-1 font-display text-xl font-extrabold text-white">🥊 Últimos combates</h2>
-        <p className="mb-3 text-sm text-slate-400">Los combates son automáticos y por turnos: cada bicho se enfrenta de uno en uno, con sus ataques, su tipo y su nivel. Pulsa uno para ver qué pasó.</p>
+        <p className="mb-3 text-sm text-slate-400">Los combates son automáticos y por turnos: cada Kurimon se enfrenta de uno en uno, con sus ataques, su tipo y su nivel. Pulsa uno para ver qué pasó.</p>
         <div className="space-y-2">
           {s.battles.slice(0, 6).map((b, i) => <BattleReportView key={b.id} r={b} open={i === 0} />)}
           {s.battles.length === 0 && <p className="text-sm text-slate-500">Todavía no ha habido ningún combate.</p>}
@@ -124,7 +110,7 @@ export function MapPage({ go }: { go: Go }) {
                 <div className="rounded-lg bg-black/25 p-2 text-center text-xs text-slate-400">Mini combate · poder de guardián <b className="text-amber-300">{guardPower(guard)}</b></div>
                 {isUnlocked(s, 'guardians') ? (
                   <>
-                    <button className="btn w-full" onClick={() => setSwapping(true)}>🔁 Cambiar por otra criatura</button>
+                    <button className="btn w-full" onClick={() => setSwapping(true)}>🔁 Cambiar por otro Kurimon</button>
                     <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: guard.id })}>↩ Retirar del camino</button>
                   </>
                 ) : (

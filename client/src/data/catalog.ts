@@ -1,5 +1,5 @@
 import type { Creature, CreatureType, Rarity, Stats } from '../domain/types';
-import { CHAINS, KURIDEX } from './kuridex';
+import { BRANCHED, CHAINS, KURIDEX } from './kuridex';
 
 /** Bichos que se pueden comprar con gemas. Cada compra crea un ejemplar nuevo. */
 export interface CatalogEntry {
@@ -36,10 +36,10 @@ const FLAVOR: Record<CreatureType, Partial<Stats>> = {
 
 const familyOf = (no: number): number[] => CHAINS.find((c) => c.includes(no)) ?? [no];
 
-/** Las 100 criaturas de la Kuridex. Los evolucionados salen algo más fuertes que sus formas previas. */
+/** Los 151 Kurimons de la Kuridex. Los evolucionados salen algo más fuertes que sus formas previas. */
 export const CATALOG: CatalogEntry[] = KURIDEX.map((k) => {
   const family = familyOf(k.no);
-  const stage = family.indexOf(k.no);
+  const stage = BRANCHED.includes(k.no) ? 1 : family.indexOf(k.no);
   const stats = { ...BASE[k.rarity] };
   for (const [key, v] of Object.entries(FLAVOR[k.type])) stats[key as keyof Stats] += v as number;
   if (k.type2) for (const [key, v] of Object.entries(FLAVOR[k.type2])) stats[key as keyof Stats] += Math.round((v as number) / 2);

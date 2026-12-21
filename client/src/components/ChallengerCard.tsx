@@ -3,7 +3,7 @@ import { ChallengerTrack } from './ChallengerTrack';
 import { LevelChip, ProgressBar, TypeBadges } from './ui';
 import { STAGE_NAMES } from '../domain/constants';
 import { challengerLevel, formatDuration, pendingGuard, typeAdvantage } from '../domain/formulas';
-import { CATALOG } from '../data/catalog';
+import { CATALOG, catalogById } from '../data/catalog';
 import { estimateWinChance } from '../engine/fighters';
 import type { Challenger, ChallengerStatus, GameState } from '../domain/types';
 
@@ -49,8 +49,22 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
           </div>
         ))}
       </div>
+      <details className="mt-2 rounded-lg bg-black/25 p-2">
+        <summary className="cursor-pointer text-xs font-bold text-slate-200">🎒 Kurimons conseguidos: {c.pool.length} de {CATALOG.length}</summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {c.pool.map((id) => {
+            const e = catalogById(id);
+            return e ? (
+              <div key={id} className="w-14 text-center" title={e.name}>
+                <CreatureArt id={e.id} type={e.type} name={e.name} size={48} className="mx-auto" />
+                <div className="truncate text-[9px] text-slate-400">{e.name}</div>
+              </div>
+            ) : null;
+          })}
+        </div>
+      </details>
       <div className="mt-2 text-[11px] text-slate-500">
-        Grupo de bichos: <b className="text-slate-300">{c.pool.length}</b> de {CATALOG.length} (elige su equipo solo entre estos) · tipos vs tu defensa{' '}
+        Elige su equipo entre los que ha conseguido · tipos vs tu defensa{' '}
         <b style={{ color: adv > 1.15 ? '#4ade80' : adv < 0.9 ? '#f87171' : '#cbd5e1' }}>x{adv.toFixed(1)}</b>
       </div>
       <div className="mt-2">

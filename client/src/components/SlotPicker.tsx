@@ -33,7 +33,7 @@ export function SlotPicker({ leader, onFull }: { leader: Leader; onFull: () => v
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis bichos libres ({free})</button>
+        <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis Kurimons libres ({free})</button>
         <button className={pill(tab === 'buy')} onClick={() => setTab('buy')}>🛒 Comprar uno nuevo</button>
       </div>
       {teamLock && <LockNote text={`Equipo: ${teamLock}`} />}
@@ -43,7 +43,7 @@ export function SlotPicker({ leader, onFull }: { leader: Leader; onFull: () => v
         <CreaturePicker s={s} leader={leader} disabled={!isUnlocked(s, 'teamEdit')} onPick={(c) => { dispatch({ type: 'assign', creatureId: c.id, leaderId: leader.id }); closeIfFull(); }} />
       ) : (
         <>
-          <p className="text-xs text-slate-400">Tienes <b className="text-cyan-300">💎 {Math.floor(s.resources.gemas).toLocaleString('es')}</b>. El bicho se compra y entra directo en este hueco. Los de tipo {TYPE_META[leader.specialty].label} dan +{bonus}% con este líder.</p>
+          <p className="text-xs text-slate-400">Tienes <b className="text-cyan-300">💎 {Math.floor(s.resources.gemas).toLocaleString('es')}</b>. El Kurimon se compra y entra directo en este hueco. Los de tipo {TYPE_META[leader.specialty].label} dan +{bonus}% con este líder.</p>
           <div className="flex flex-wrap gap-1">
             <button className={pill(type === 'all')} onClick={() => setType('all')}>Todos</button>
             {CREATURE_TYPES.map((t) => <button key={t} className={pill(type === t)} onClick={() => setType(t)}>{TYPE_META[t].icon}</button>)}

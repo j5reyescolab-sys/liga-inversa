@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'panel' | 'mapa' | 'gimnasios' | 'coleccion';
+export type Route = 'panel' | 'mapa' | 'gimnasios' | 'aspirantes' | 'kuridex';
 
 export const ROUTES: { id: Route; label: string; icon: string }[] = [
   { id: 'panel', label: 'Panel', icon: '🏰' },
   { id: 'mapa', label: 'Mapa', icon: '🗺️' },
   { id: 'gimnasios', label: 'Gimnasios', icon: '🏟️' },
-  { id: 'coleccion', label: 'Colección', icon: '🐾' },
+  { id: 'aspirantes', label: 'Aspirantes', icon: '⚔️' },
+  { id: 'kuridex', label: 'Kuridex', icon: '📖' },
 ];
 
 /** La URL es `#/ruta` o `#/ruta/parametro` (por ejemplo, `#/gimnasios/gym-3`). */

@@ -59,7 +59,7 @@ export const RARITY_META: Record<Rarity, { label: string; color: string; stars: 
 export const LEADER_STAT_META: Record<LeaderStatKey, { label: string; icon: string; hint: string }> = {
   estrategia: { label: 'Estrategia', icon: '🧠', hint: 'Cuánto pesa a tu favor la ventaja de tipos' },
   resistencia: { label: 'Resistencia', icon: '🛡️', hint: 'Cuánto duele que el aspirante tenga ventaja de tipos' },
-  carisma: { label: 'Carisma', icon: '✨', hint: 'Bono de las criaturas de su propio tipo' },
+  carisma: { label: 'Carisma', icon: '✨', hint: 'Bono de los Kurimons de su propio tipo' },
 };
 
 export const STAGE_NAMES = [
@@ -109,15 +109,15 @@ export type Feature =
 
 /** Veces que la Liga debe ser superada para desbloquear cada mejora. */
 export const FEATURE_UNLOCKS: Record<Feature, { clears: number; label: string }> = {
-  buyCreatures: { clears: 1, label: 'Comprar bichos en la tienda' },
+  buyCreatures: { clears: 1, label: 'Comprar Kurimons en la tienda' },
   teamEdit: { clears: 1, label: 'Cambiar los equipos defensivos' },
   gymLevel: { clears: 1, label: 'Subir el nivel de los gimnasios' },
-  creatureTrain: { clears: 2, label: 'Entrenar criaturas' },
+  creatureTrain: { clears: 2, label: 'Entrenar Kurimons' },
   leaderLevel: { clears: 2, label: 'Subir el nivel de los líderes' },
   fortify: { clears: 2, label: 'Fortificar gimnasios' },
   leaderStats: { clears: 3, label: 'Mejorar atributos de los líderes' },
   moves: { clears: 3, label: 'Enseñar y olvidar ataques' },
-  creatureStats: { clears: 4, label: 'Entrenar estadísticas de criaturas' },
+  creatureStats: { clears: 4, label: 'Entrenar estadísticas de Kurimons' },
   guardians: { clears: 2, label: 'Cambiar los guardianes de los mini combates' },
   teamExpand: { clears: 5, label: 'Ampliar el equipo con más huecos' },
   gymType: { clears: 6, label: 'Cambiar el tipo de un gimnasio' },

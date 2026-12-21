@@ -42,7 +42,7 @@ export function LeaderPanel({ leader: l }: { leader: Leader }) {
               <div className="mt-1 text-[10px] leading-tight text-slate-400">
                 {k === 'estrategia' && `Tipos pesan ${Math.round(typeWeight(l) * 100)}% a tu favor`}
                 {k === 'resistencia' && `Desventaja de tipos: mín. ×${disadvantageFloor(l).toFixed(2)}`}
-                {k === 'carisma' && `Criaturas de ${TYPE_META[l.specialty].label}: +${Math.round(specialtyBonus(l) * 100)}%`}
+                {k === 'carisma' && `Kurimons de ${TYPE_META[l.specialty].label}: +${Math.round(specialtyBonus(l) * 100)}%`}
               </div>
               <button
                 className="btn btn-ghost mt-1.5 w-full !px-1 !py-1 text-[11px]"

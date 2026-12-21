@@ -1,6 +1,7 @@
 import { Intro } from './components/Intro';
 import { Layout } from './components/Layout';
 import { RewardModal } from './components/RewardModal';
+import { Aspirantes } from './pages/Aspirantes';
 import { Collection } from './pages/Collection';
 import { Dashboard } from './pages/Dashboard';
 import { Gyms } from './pages/Gyms';
@@ -18,7 +19,8 @@ function Game() {
         {route === 'panel' && <Dashboard go={go} />}
         {route === 'mapa' && <MapPage go={go} />}
         {route === 'gimnasios' && <Gyms go={go} openId={param} />}
-        {route === 'coleccion' && <Collection />}
+        {route === 'aspirantes' && <Aspirantes />}
+        {route === 'kuridex' && <Collection />}
       </Layout>
       <RewardModal go={go} />
     </>
