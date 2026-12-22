@@ -20,6 +20,8 @@ export const localStorageRepository: GameRepository = {
       if (parsed.version !== SAVE_VERSION) return null;
       // Los informes de combate antiguos (por turnos) no se pueden reproducir.
       parsed.battles = (parsed.battles ?? []).filter((b) => Array.isArray(b.log));
+      // Partidas anteriores a la mejora: conservan los aspirantes simultáneos que ya tenían.
+      parsed.aspirantSlots ??= Math.min(3, 1 + Math.floor(parsed.totals.leagueBreaches / 4));
       return parsed;
     } catch {
       return null;

@@ -1,6 +1,6 @@
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
-import { MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
+import { ASPIRANT_SLOT_COSTS, clearsForSlot, MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
 import { CATALOG, newCreatureFrom } from '../data/catalog';
 import type { Feature } from '../domain/constants';
 import { isUnlocked } from '../domain/formulas';
@@ -349,5 +349,17 @@ export function unlockSpeed(s: GameState, speed: 3 | 8): boolean {
   pay(s, cost);
   s.speedLevel = speed;
   pushLog(s, 'mejora', `Desbloqueas la velocidad x${speed}.`);
+  return true;
+}
+
+/** Compra el siguiente nivel de "Más aspirantes". */
+export function buyAspirantSlot(s: GameState): boolean {
+  const next = s.aspirantSlots + 1;
+  if (!ASPIRANT_SLOT_COSTS[next] || s.totals.leagueBreaches < clearsForSlot(next)) return false;
+  const cost: Cost = { gemas: ASPIRANT_SLOT_COSTS[next] };
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  s.aspirantSlots = next;
+  pushLog(s, 'mejora', `Ahora pueden intentar la Liga ${next} aspirantes a la vez.`);
   return true;
 }

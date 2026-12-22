@@ -186,6 +186,8 @@ export interface GameState {
   purchaseCounter: number;
   /** Velocidad máxima desbloqueada con gemas (1, 3 u 8). */
   speedLevel: number;
+  /** Aspirantes que pueden estar a la vez (mejora comprada, de 1 a 5). */
+  aspirantSlots: number;
   /** Premio por mostrar al jugador. */
   pendingReward: Reward | null;
   resources: Resources;
@@ -250,6 +252,7 @@ export type GameAction =
   | { type: 'buyCreature'; catalogId: string }
   | { type: 'buyAndAssign'; catalogId: string; leaderId: string }
   | { type: 'unlockSpeed'; speed: 3 | 8 }
+  | { type: 'buyAspirantSlot' }
   | { type: 'upgradeElite'; id: string }
   | { type: 'changeEliteType'; id: string; newType: CreatureType }
   | { type: 'dismissReward' }

@@ -1,5 +1,5 @@
 // Simulación de la Liga: aspirantes NPC que avanzan, se adaptan y combaten (engine/fighters.ts).
-import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, giveUpReward, maxActiveChallengers } from '../domain/constants';
+import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, clearsForSlot, giveUpReward, ASPIRANT_SLOT_COSTS } from '../domain/constants';
 import {
   challengerLevel,
   currentDefenders,
@@ -155,7 +155,10 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
         kind: 'clear',
         gemas,
         ticks: ch.ticksActive,
-        unlocked: Object.values(FEATURE_UNLOCKS).filter((f) => f.clears === clears).map((f) => f.label),
+        unlocked: [
+          ...Object.values(FEATURE_UNLOCKS).filter((f) => f.clears === clears).map((f) => f.label),
+          ...Object.keys(ASPIRANT_SLOT_COSTS).map(Number).filter((n) => clearsForSlot(n) === clears && n > s.aspirantSlots).map((n) => `Más aspirantes: ${n} a la vez (se compra en Aspirantes)`),
+        ],
       };
       pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera! Te deja ${gemas} gemas para reforzarla.`);
       return 'removed';
@@ -187,7 +190,7 @@ export function runTick(s: GameState, rng: Rng): void {
   s.challengers = survivors;
 
   // Los aspirantes llegan de uno en uno, con una pausa para que prepares la Liga.
-  if (s.challengers.length < maxActiveChallengers(s.totals.leagueBreaches)) {
+  if (s.challengers.length < s.aspirantSlots) {
     if (s.nextArrival <= 0) s.nextArrival = ARRIVAL_DELAY;
     else if (--s.nextArrival === 0) spawnReplacement(s, rng);
   } else {

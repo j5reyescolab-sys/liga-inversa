@@ -81,8 +81,12 @@ export const STAGE_NAMES = [
 /** Cada cuántos ciclos llega un aspirante nuevo cuando faltan en la Liga. */
 export const ARRIVAL_DELAY = 45;
 
-/** Aspirantes simultáneos: uno al principio, más a medida que te superan. */
-export const maxActiveChallengers = (clears: number): number => Math.min(3, 1 + Math.floor(clears / 4));
+/**
+ * Mejora "Más aspirantes": cuántos pueden intentar la Liga a la vez (empiezas con 1).
+ * Cada vez que te superan se desbloquea el siguiente nivel, que se compra con gemas.
+ */
+export const ASPIRANT_SLOT_COSTS: Record<number, number> = { 2: 400, 3: 1000, 4: 2000, 5: 3500 };
+export const clearsForSlot = (slot: number): number => slot - 1;
 
 /** Velocidades de simulación que se compran con gemas (la x1 y la pausa son gratis). */
 export const SPEED_COSTS: Record<3 | 8, number> = { 3: 250, 8: 900 };

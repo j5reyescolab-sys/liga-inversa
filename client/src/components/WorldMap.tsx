@@ -1,7 +1,9 @@
 import { kurimonByName } from '../data/catalog';
 import { kuriImage } from '../data/kuridex';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
-import type { CreatureType, GameState } from '../domain/types';
+import type { Challenger, CreatureType, GameState } from '../domain/types';
+import { Avatar } from './Avatar';
+import { challengerAvatar, challengerColor } from './challengerLook';
 
 const W = 1200;
 const H = 900;
@@ -109,14 +111,56 @@ function Sign({ x, y, title, sub, color }: { x: number; y: number; title: string
   );
 }
 
-export const CHALLENGER_COLORS = ['#E24B4A', '#2563eb', '#c2410c', '#7c3aed', '#db2777'];
+/** Dónde se planta cada aspirante (los pies), repartiendo a los que coinciden en el mismo sitio. */
+function challengerSpots(list: Challenger[]): Point[] {
+  const placed: Point[] = [];
+  const free = ([x, y]: Point) => x >= 32 && x <= W - 32 && placed.every(([px, py]) => Math.abs(px - x) >= 64 || Math.abs(py - y) >= 100);
+  for (const c of list) {
+    const k = Math.min(c.stage, 12);
+    const crossing = c.status === 'cruzando' && k >= 1;
+    const [bx, by] = crossing ? along(k, 0.52) : NODES[k];
+    const y = Math.max(100, by - (k < 8 && !crossing ? 58 : 22));
+    // Si el sitio está ocupado, se pone al lado: derecha, izquierda, más a la derecha...
+    const x = [0, 66, -66, 132, -132, 198, -198, 264, -264].map((d) => bx + d).find((v) => free([v, y])) ?? bx;
+    placed.push([x, y]);
+  }
+  return placed;
+}
 
-export function WorldMap({ s, onStage, onSegment }: { s: GameState; onStage: (stage: number) => void; onSegment: (seg: number) => void }) {
+/** El muñequito de un aspirante: cuerpo entero, con su color y su nombre. El origen son los pies. */
+function Walker({ c, selected, onClick }: { c: Challenger; selected: boolean; onClick: () => void }) {
+  const color = challengerColor(c);
+  const busy = c.status === 'combatiendo' || c.status === 'adaptando';
+  const name = c.name.split(' ')[0];
+  return (
+    <g className="cursor-pointer" onClick={onClick}>
+      <title>{`${c.name} — ${STAGE_NAMES[Math.min(c.stage, 12)]} (${c.status})`}</title>
+      <ellipse rx="22" ry="7" fill="#000" opacity=".3" />
+      {selected && <ellipse rx="36" ry="13" fill="none" stroke="#fbbf24" strokeWidth="5" className="animate-pulse" />}
+      <g className={busy ? 'anim-float' : ''}>
+        {/* Piernas y pies */}
+        <path d="M-9 -22 V-4 M9 -22 V-4" stroke="#1f2937" strokeWidth="9" strokeLinecap="round" />
+        <path d="M-14 -2 H-7 M7 -2 H14" stroke="#111" strokeWidth="6" strokeLinecap="round" />
+        {/* Cabeza y cuerpo */}
+        <rect x="-25" y="-79" width="50" height="60" rx="13" fill="#fff" stroke={color} strokeWidth="4" />
+        <g transform="translate(-23 -77)">
+          <Avatar cfg={challengerAvatar(c)} size={46} rounded={24} />
+        </g>
+        {busy && <text x="24" y="-72" textAnchor="middle" fontSize="22">{c.status === 'combatiendo' ? '⚔️' : '🧠'}</text>}
+      </g>
+      <rect x="-30" y="-96" width="60" height="17" rx="8" fill={color} stroke="#fff" strokeWidth="2" />
+      <text y="-83.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">{name}</text>
+    </g>
+  );
+}
+
+export function WorldMap({ s, onStage, onSegment, selected, onChallenger }: { s: GameState; onStage: (stage: number) => void; onSegment: (seg: number) => void; selected: string | null; onChallenger: (id: string) => void }) {
+  const spots = challengerSpots(s.challengers);
   const guardOf = (k: number) => s.creatures.find((c) => c.status === 'guarding' && c.guardSegment === k);
 
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] rounded-xl" role="img" aria-label="Mapa de la Liga por zonas">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[760px] rounded-xl" role="img" aria-label="Mapa de la Liga por zonas">
         {/* Zonas */}
         {ZONES.map(([zx, zy], z) => {
           const gym = s.gyms[z];
@@ -218,21 +262,12 @@ export function WorldMap({ s, onStage, onSegment }: { s: GameState; onStage: (st
           );
         })}
 
-        {/* Aspirantes */}
+        {/* Aspirantes (encima de todo) */}
         {s.challengers.map((c, i) => {
-          const k = Math.min(c.stage, 12);
-          const [bx, by] = c.status === 'cruzando' && k >= 1 ? along(k, 0.52) : NODES[k];
-          const x = bx + (i - (s.challengers.length - 1) / 2) * 30;
-          const y = by - (k < 8 && c.status !== 'cruzando' ? 88 : 42);
-          const color = CHALLENGER_COLORS[i % 5];
+          const [x, y] = spots[i];
           return (
-            <g key={c.id} style={{ transform: `translate(${x}px, ${y}px)`, transition: 'transform .8s' }} className="pointer-events-none">
-              <title>{`${c.name} — ${STAGE_NAMES[k]} (${c.status})`}</title>
-              <g className={c.status === 'combatiendo' || c.status === 'adaptando' ? 'anim-float' : ''}>
-                <path d="M0 24 L-10 8 H10Z" fill={color} />
-                <circle r="15" fill={color} stroke="#fff" strokeWidth="3" />
-                <text y="6" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff">{c.name[0]}</text>
-              </g>
+            <g key={c.id} data-challenger={c.id} style={{ transform: `translate(${x}px, ${y}px)`, transition: 'transform .8s' }}>
+              <Walker c={c} selected={selected === c.id} onClick={() => onChallenger(c.id)} />
             </g>
           );
         })}

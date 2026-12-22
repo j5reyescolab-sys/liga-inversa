@@ -15,6 +15,7 @@ const passive: Bot = (s) => s;
 function spendCheapest(s: GameState, strategic: boolean): GameState {
   for (let i = 0; i < 20; i++) {
     const opts: { cost: number; a: GameAction; pri: number }[] = [];
+    opts.push({ pri: -1, cost: 0, a: { type: 'buyAspirantSlot' } });
     for (const g of s.gyms) {
       opts.push({ pri: 0, cost: gymUpgradeCost(g).gemas ?? 0, a: { type: 'upgradeGym', gymId: g.id } });
       opts.push({ pri: 1, cost: gymFortifyCost(g).gemas ?? 0, a: { type: 'fortifyGym', gymId: g.id } });

@@ -1,4 +1,6 @@
-import { CreatureArt, Portrait } from './art';
+import { Avatar } from './Avatar';
+import { CreatureArt } from './art';
+import { challengerAvatar } from './challengerLook';
 import { ChallengerTrack } from './ChallengerTrack';
 import { useWatchBattle } from './BattleViewer';
 import { LevelChip, ProgressBar, TypeBadges } from './ui';
@@ -27,7 +29,7 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
   return (
     <div className="card anim-fade p-4">
       <div className="flex gap-3">
-        <Portrait look={c.look} color="#7c5cff" size={72} className="shrink-0 rounded-2xl" />
+        <Avatar cfg={challengerAvatar(c)} size={72} square className="shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-lg font-extrabold text-white">{c.name}</h3>
           <div className="text-xs text-slate-400">{c.title} · Nivel <b className="text-white">{challengerLevel(c)}</b> · Dificultad <b className="text-white">{c.difficulty}</b>/10</div>

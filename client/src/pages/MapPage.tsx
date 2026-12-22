@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Avatar } from '../components/Avatar';
+import { ChallengerCard } from '../components/ChallengerCard';
+import { challengerAvatar, challengerColor } from '../components/challengerLook';
 import { BattleReportView } from '../components/BattleReportView';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
-import { CHALLENGER_COLORS, WorldMap } from '../components/WorldMap';
+import { WorldMap } from '../components/WorldMap';
 import { Drawer, LockNote, SectionTitle } from '../components/ui';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import { guardPower, isUnlocked, lockText } from '../domain/formulas';
@@ -14,6 +17,15 @@ export function MapPage({ go }: { go: Go }) {
   const [swapping, setSwapping] = useState(false);
   const guardOf = (k: number) => s.creatures.find((c) => c.status === 'guarding' && c.guardSegment === k);
   const guard = seg ? guardOf(seg) : undefined;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const open = s.challengers.find((c) => c.id === detail);
+  /** Marca al aspirante y mueve la pantalla y el mapa hasta donde está. */
+  const locate = (id: string) => {
+    setSelected(id);
+    mapRef.current?.querySelector(`[data-challenger="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  };
   const nChallengers = (k: number) => s.challengers.filter((c) => c.stage === k).length;
 
   return (
@@ -23,19 +35,25 @@ export function MapPage({ go }: { go: Go }) {
         title="Mapa de la Liga"
         subtitle="Entre un gimnasio y el siguiente hay un mini combate contra un guardián. Mira por dónde va cada aspirante y, cuando puedas, cambia a los guardianes, sus ataques y su entrenamiento, igual que en los gimnasios."
       />
-      <div className="card overflow-hidden p-2">
-        <WorldMap s={s} onStage={(stage) => go('gimnasios', stage < 8 ? s.gyms[stage].id : undefined)} onSegment={setSeg} />
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        {s.challengers.map((c, i) => (
-          <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
-            <span className="inline-block h-3 w-3 rounded-full" style={{ background: CHALLENGER_COLORS[i % 5] }} />
-            {c.name} · {STAGE_NAMES[Math.min(c.stage, 12)]}
-          </span>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {s.challengers.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => locate(c.id)}
+            className={`inline-flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 text-left text-xs text-slate-300 hover:bg-white/10 ${selected === c.id ? 'ring-2 ring-amber-300' : ''}`}
+          >
+            <span className="overflow-hidden rounded-full border-2" style={{ borderColor: challengerColor(c) }}>
+              <Avatar cfg={challengerAvatar(c)} size={30} square className="block" />
+            </span>
+            <span><b className="block text-white">{c.name}</b>📍 {STAGE_NAMES[Math.min(c.stage, 12)]}</span>
+          </button>
         ))}
+        {s.challengers.length === 0 && <span className="text-xs text-slate-500">Ahora no hay aspirantes en el mapa.</span>}
       </div>
-
-      <p className="mt-3 text-xs text-slate-500">Pulsa un pueblo para entrar en su gimnasio. Los círculos con un Kurimon en mitad del camino son los mini combates. Entre el pueblo 7 y el 8 se cruza el río en barco. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
+      <div ref={mapRef} className="card overflow-hidden p-2">
+        <WorldMap s={s} onStage={(stage) => go('gimnasios', stage < 8 ? s.gyms[stage].id : undefined)} onSegment={setSeg} selected={selected} onChallenger={(id) => { setSelected(id); setDetail(id); }} />
+      </div>
+      <p className="mt-3 text-xs text-slate-500">Pulsa la ficha de un aspirante para localizarlo y su muñequito para ver su equipo. Pulsa un pueblo para entrar en su gimnasio. Los círculos con un Kurimon en mitad del camino son los mini combates. Entre el pueblo 7 y el 8 se cruza el río en barco. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
 
       <section className="mt-6">
         <h2 className="mb-1 font-display text-xl font-extrabold text-white">🥊 Últimos combates</h2>
@@ -45,6 +63,10 @@ export function MapPage({ go }: { go: Go }) {
           {s.battles.length === 0 && <p className="text-sm text-slate-500">Todavía no ha habido ningún combate.</p>}
         </div>
       </section>
+
+      <Drawer open={!!open} onClose={() => setDetail(null)} accent={open ? challengerColor(open) : undefined}>
+        {open && <ChallengerCard c={open} s={s} />}
+      </Drawer>
 
       <Drawer open={seg !== null} onClose={() => setSeg(null)} accent={guard ? TYPE_META[guard.type].color : undefined}>
         {seg !== null && (

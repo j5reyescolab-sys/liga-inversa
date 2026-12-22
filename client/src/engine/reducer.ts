@@ -5,6 +5,7 @@ import {
   buyAndAssign,
   buyCreature,
   unlockSpeed,
+  buyAspirantSlot,
   changeEliteType,
   upgradeElite,
   changeGymType,
@@ -42,6 +43,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'buyAndAssign':
       ok = buyAndAssign(s, action.catalogId, action.leaderId);
+      break;
+    case 'buyAspirantSlot':
+      ok = buyAspirantSlot(s);
       break;
     case 'unlockSpeed':
       ok = unlockSpeed(s, action.speed);

@@ -2,7 +2,7 @@ import { Portrait } from '../components/art';
 import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
-import { FEATURE_UNLOCKS, maxActiveChallengers } from '../domain/constants';
+import { FEATURE_UNLOCKS } from '../domain/constants';
 import { GYM_STATUS_META, clearsOf, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
@@ -25,7 +25,7 @@ function Progression() {
         <h2 className="font-display text-lg font-extrabold text-white">Tu progreso</h2>
         <span className="text-xs text-slate-400">
           {clears === 1 ? '1 vez superada' : `${clears} veces superada`}
-          {s.challengers.length < maxActiveChallengers(clears) && s.nextArrival > 0 && <> · próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
+          {s.challengers.length < s.aspirantSlots && s.nextArrival > 0 && <> · próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
         </span>
       </div>
       <div className="mt-3 flex gap-1.5" aria-label={`Hito ${Math.min(clears, steps)} de ${steps}`}>

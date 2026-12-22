@@ -1,13 +1,13 @@
 import { BattleReportView } from '../components/BattleReportView';
+import { AspirantUpgrade } from '../components/AspirantUpgrade';
 import { ChallengerCard } from '../components/ChallengerCard';
 import { SectionTitle } from '../components/ui';
-import { maxActiveChallengers } from '../domain/constants';
 import { formatDuration } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 
 export function Aspirantes() {
   const { state: s } = useGame();
-  const waiting = s.challengers.length < maxActiveChallengers(s.totals.leagueBreaches) && s.nextArrival > 0;
+  const waiting = s.challengers.length < s.aspirantSlots && s.nextArrival > 0;
   return (
     <div>
       <SectionTitle
@@ -15,6 +15,7 @@ export function Aspirantes() {
         title="Aspirantes"
         subtitle="Quién intenta superar tu Liga, por dónde va, su equipo y los Kurimons que ha conseguido. Si te superan, recibes gemas; si se rinden, también unas pocas."
       />
+      <AspirantUpgrade />
       {waiting && <p className="mb-3 text-sm text-slate-400">Próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b>.</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {s.challengers.map((c) => <ChallengerCard key={c.id} c={c} s={s} />)}
