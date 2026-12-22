@@ -1,3 +1,4 @@
+import { Growth } from './Growth';
 import type { Dispatch } from 'react';
 import { CreatureArt } from './art';
 import { StatGrid, StatusPill } from './creature';
@@ -27,6 +28,7 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
         <div className="mt-2"><StatusPill c={c} s={s} /></div>
       </div>
       <ProgressBar value={c.xp} max={creatureXpToNext(c.level)} color={color} label={<><span>Experiencia</span><span>{c.xp}/{creatureXpToNext(c.level)}</span></>} />
+      <Growth c={c} />
       <StatGrid c={c} s={s} dispatch={dispatch} />
 
       <div className="card space-y-2 p-3">

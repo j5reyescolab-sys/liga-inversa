@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { CreatureArt } from '../components/art';
 import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
-import { ActionButton, Drawer, ProgressBar, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
+import { Drawer, ProgressBar, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
 import { typesOf } from '../domain/typechart';
 import { CATALOG } from '../data/catalog';
 import { BRANCHED } from '../data/kuridex';
 import { CREATURE_TYPES, TYPE_META, gymKey } from '../domain/constants';
-import { TRAIN_CREATURE_COST, isUnlocked, specialtyBonus, teamSizeOf } from '../domain/formulas';
+import { isUnlocked, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { ROLES, roleOf } from '../data/roles';
 import { zoneOf } from '../data/zones';
@@ -140,7 +140,7 @@ export function Collection({ go }: { go: Go }) {
   const [type, setType] = useState<CreatureType | 'all'>('all');
   const [status, setStatus] = useState<CreatureStatus | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>('dex');
+  const [tab, setTab] = useState<'mine' | 'shop' | 'dex'>(window.location.hash.endsWith('/mios') ? 'mine' : 'dex');
 
   const list = s.creatures.filter((c) => (type === 'all' || typesOf(c).includes(type)) && (status === 'all' || c.status === status));
   const sel = s.creatures.find((c) => c.id === selectedId) ?? null;
@@ -186,7 +186,6 @@ export function Collection({ go }: { go: Go }) {
           <CreatureDetailBody c={sel} s={s} dispatch={dispatch}>
             {sel.status === 'available' && (
               <>
-                <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
                 <div>
                   <div className="mb-2 text-sm font-bold text-white">Asignar a un líder</div>
                   <div className="space-y-1.5">

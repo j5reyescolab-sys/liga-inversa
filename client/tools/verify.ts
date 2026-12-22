@@ -61,6 +61,17 @@ s = act(s, { type: 'unassign', creatureId: l1.creatureIds[0] }, { type: 'assign'
 check('se asigna un Kurimon al líder 1', s.leaders[0].creatureIds.includes(free.id));
 check('una unidad no puede estar en dos líderes', act(s, { type: 'assign', creatureId: free.id, leaderId: s.leaders[1].id }) === s);
 
+// Empezar: capturar, subir nivel y evolucionar sin haber ganado nada todavía.
+let n = createInitialState(rng);
+check('se empieza con oro y la Pradera es gratis', n.resources.oro === 300 && act(n, { type: 'explore', zoneId: 'pradera' }) !== n);
+n.resources.oro = 100000;
+const seedling = n.creatures.find((c) => c.name === 'Semillín')!;
+for (let i = 0; i < 10; i++) n = act(n, { type: 'levelUp', creatureId: seedling.id });
+const grown = n.creatures.find((c) => c.id === seedling.id)!;
+check('subir de nivel cuesta oro y funciona', grown.level === seedling.level + 10 && n.resources.oro < 100000);
+const evolvedOwn = act(n, { type: 'evolve', creatureId: seedling.id, speciesId: 'k002' }).creatures.find((c) => c.id === seedling.id)!;
+check('un Kurimon tuyo evoluciona y mejora', evolvedOwn.name === 'Brotario' && evolvedOwn.stats.hp >= grown.stats.hp * 0.9);
+
 // Fortificar.
 s = act(s, { type: 'upgradeGym', gymId: 'gym-1' }, { type: 'upgradeGym', gymId: 'gym-1' }, { type: 'fortifyGym', gymId: 'gym-1' });
 check('fortificar añade un combate', s.gyms[0].fortification === 1 && fortDefenses(s.gyms[0]).length === 1);

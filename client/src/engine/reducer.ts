@@ -8,6 +8,8 @@ import {
   unlockSpeed,
   buyAspirantSlot,
   unlock,
+  levelUp,
+  evolve,
   changeEliteType,
   upgradeElite,
   changeGymType,
@@ -60,6 +62,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'leaveEncounter':
       ok = leaveEncounter(s);
+      break;
+    case 'levelUp':
+      ok = levelUp(s, action.creatureId);
+      break;
+    case 'evolve':
+      ok = evolve(s, action.creatureId, action.speciesId);
       break;
     case 'unlock':
       ok = unlock(s, action.key);

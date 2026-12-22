@@ -1,3 +1,4 @@
+import { FirstSteps } from '../components/FirstSteps';
 import { gymOpen, gymVisitorsNeeded, visitorsOf } from '../domain/gyms';
 import { Portrait } from '../components/art';
 import { Avatar } from '../components/Avatar';
@@ -9,7 +10,7 @@ import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 import { ROUTES } from '../store/useRoute';
-import type { Route } from '../store/useRoute';
+import type { Go } from '../store/useRoute';
 
 const LOG_ICON: Record<LogKind, string> = { defensa: '🛡️', derrota: '💥', avance: '➡️', mejora: '⬆️', liga: '🚨', sistema: '📣' };
 
@@ -41,7 +42,7 @@ function Progression() {
   );
 }
 
-export function Dashboard({ go }: { go: (r: Route) => void }) {
+export function Dashboard({ go }: { go: Go }) {
   const { state: s } = useGame();
   const progress = leagueProgress(s);
   const lvl = leagueLevel(s);
@@ -64,6 +65,8 @@ export function Dashboard({ go }: { go: (r: Route) => void }) {
           </div>
         </div>
       </section>
+
+      <FirstSteps go={go} />
 
       <Progression />
 

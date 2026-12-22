@@ -278,6 +278,8 @@ export type GameAction =
   | { type: 'bait' }
   | { type: 'companion'; creatureId: string | null }
   | { type: 'leaveEncounter' }
+  | { type: 'levelUp'; creatureId: string }
+  | { type: 'evolve'; creatureId: string; speciesId: string }
   | { type: 'unlock'; key: string }
   | { type: 'upgradeElite'; id: string }
   | { type: 'changeEliteType'; id: string; newType: CreatureType }

@@ -43,7 +43,10 @@ const line = (f: Fighter): TeamLine => ({ name: f.name, type: f.types[0], type2:
 // ---- Liga ------------------------------------------------------------------------
 
 function creatureFighter(c: Creature, level: number, q: number): Fighter {
-  return build(c.name, typesOf(c), c.moves, level, c.stats, speciesStats(c.name, c.type, c.rarity), q);
+  const base = speciesStats(c.name, c.type, c.rarity);
+  // Nivel y entrenamiento dan ventaja sobre la especie, hasta un +50%.
+  const trim = Math.min(1, (1.5 * sum(base)) / sum(c.stats));
+  return build(c.name, typesOf(c), c.moves, level, c.stats, base, q * trim);
 }
 
 const leaderRules = (l: Leader | null): BattleRules => ({

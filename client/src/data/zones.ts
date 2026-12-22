@@ -25,7 +25,7 @@ const Z = (tier: number, id: string, name: string, env: string, icon: string, de
   ({ tier, id, name, env, icon, desc, colors, types, level, cost, ticks });
 
 export const ZONES: Zone[] = [
-  Z(1, 'pradera', 'Pradera Brisa', 'Pradera', '🌾', 'Hierba alta y flores a las puertas de la Liga. Buen sitio para empezar.', ['#bfe6ff', '#7ccf6a'], ['normal', 'planta', 'bicho', 'volador', 'hada'], 5, 40, 5),
+  Z(1, 'pradera', 'Pradera Brisa', 'Pradera', '🌾', 'Hierba alta y flores a las puertas de la Liga. Buen sitio para empezar.', ['#bfe6ff', '#7ccf6a'], ['normal', 'planta', 'bicho', 'volador', 'hada'], 5, 0, 4),
   Z(2, 'bosque', 'Bosque Susurro', 'Bosque', '🌳', 'Árboles viejos donde todo zumba y repta.', ['#9ad1b0', '#2f7d4a'], ['bicho', 'planta', 'veneno', 'hada', 'normal'], 8, 80, 6),
   Z(3, 'playa', 'Playa Coral', 'Playa', '🏖️', 'Arena, rocas mojadas y criaturas que vienen con la marea.', ['#a6dcf5', '#e8d28e'], ['agua', 'volador', 'electrico', 'normal', 'tierra'], 12, 140, 7),
   Z(4, 'cueva', 'Cueva Eco', 'Cueva', '🕳️', 'Galerías oscuras con vetas calientes. Se oye más de lo que se ve.', ['#4b4463', '#2a2438'], ['roca', 'veneno', 'siniestro', 'tierra', 'fantasma', 'lucha', 'fuego'], 16, 220, 8),

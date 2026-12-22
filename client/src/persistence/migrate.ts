@@ -28,7 +28,7 @@ export function migrate(s: GameState): GameState {
   s.expedition ??= null;
   s.encounter ??= null;
   // El Gimnasio 1 se gestiona sin gemas.
-  for (const k of ['gym-1:nivel', 'gym-1:kurimons']) if (!s.unlocks.includes(k)) s.unlocks.push(k);
+  for (const k of ['gym-1:nivel', 'gym-1:kurimons', 'gym-1:ataques']) if (!s.unlocks.includes(k)) s.unlocks.push(k);
   // Fortificar pasó de 5 niveles de porcentaje a 3 combates extra: se devuelve el oro sobrante.
   for (const g of s.gyms) {
     for (; g.fortification > 3; g.fortification--) s.resources.oro += 150 * g.fortification;

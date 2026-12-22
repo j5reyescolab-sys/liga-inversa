@@ -1,3 +1,4 @@
+import { MAX_CREATURE_LEVEL, applyEvolution, evolutionsOf, levelUpCost } from '../domain/growth';
 import { fortRequiredLevel } from '../domain/forts';
 import { gymIdOpen, gymOpen } from '../domain/gyms';
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
@@ -381,5 +382,30 @@ export function unlock(s: GameState, key: string): boolean {
   const gym = s.gyms.find((g) => g.id === gymId);
   const what = gym ? `${GYM_PERKS[perk as GymPerk].label.toLowerCase()} en ${gym.name}` : GLOBAL_PERKS[key as GlobalPerk].label.toLowerCase();
   pushLog(s, 'mejora', `Abres: ${what}.`);
+  return true;
+}
+
+/** Paga oro por un nivel más. Vale esté donde esté el Kurimon. */
+export function levelUp(s: GameState, creatureId: string): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  if (!c || c.level >= MAX_CREATURE_LEVEL) return false;
+  const cost: Cost = { oro: levelUpCost(c.level) };
+  if (!canAfford(s.resources, cost)) return false;
+  pay(s, cost);
+  addCreatureXp(c, creatureXpToNext(c.level) - c.xp);
+  pushLog(s, 'mejora', `${c.name} sube al nivel ${c.level}.`);
+  return true;
+}
+
+export function evolve(s: GameState, creatureId: string, speciesId: string): boolean {
+  const c = s.creatures.find((x) => x.id === creatureId);
+  const next = c && evolutionsOf(c).find((x) => x.to.id === speciesId);
+  if (!c || !next || c.level < next.level || c.status === 'training' || !canAfford(s.resources, { oro: next.cost })) return false;
+  pay(s, { oro: next.cost });
+  const before = c.name;
+  applyEvolution(c, next.to);
+  if (!s.dex.discovered.includes(next.to.no)) s.dex.discovered.push(next.to.no);
+  if (!s.dex.captured.includes(next.to.no)) s.dex.captured.push(next.to.no);
+  pushLog(s, 'mejora', `¡${before} evoluciona a ${c.name}!`);
   return true;
 }
