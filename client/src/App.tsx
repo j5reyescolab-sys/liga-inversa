@@ -18,10 +18,10 @@ function Game() {
     <BattleViewerProvider>
       <Layout route={route} go={go}>
         {route === 'panel' && <Dashboard go={go} />}
-        {route === 'mapa' && <MapPage go={go} />}
+        {route === 'mapa' && <MapPage go={go} param={param} />}
         {route === 'gimnasios' && <Gyms go={go} openId={param} />}
         {route === 'aspirantes' && <Aspirantes />}
-        {route === 'kuridex' && <Collection />}
+        {route === 'kuridex' && <Collection go={go} />}
       </Layout>
       <RewardModal go={go} />
     </BattleViewerProvider>

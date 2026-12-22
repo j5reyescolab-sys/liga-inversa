@@ -161,7 +161,10 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     purchaseCounter: 0,
     speedLevel: 1,
     aspirantSlots: 1,
-    unlocks: [],
+    unlocks: ['gym-1:nivel', 'gym-1:kurimons'],
+    dex: { discovered: [], captured: [] },
+    expedition: null,
+    encounter: null,
     pendingReward: null,
     // Solo empiezas con los bichos que ya defienden gimnasios y caminos; el resto se compra.
     creatures: structuredClone(creatures.filter((c) => c.status === 'assigned' || c.status === 'guarding')),
@@ -178,6 +181,9 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     lastSavedAt: Date.now(),
     totals: { defensesWon: 0, leagueBreaches: 0, challengersDefeated: 0, clearTicksTotal: 0, fastestClear: null },
   };
+  // Lo que ya tienes cuenta como capturado.
+  state.dex.captured = [...new Set(state.creatures.map((c) => c.kuri!))];
+  state.dex.discovered = [...state.dex.captured];
   // El primer aspirante es el tutorial: siempre gana, y de ahí salen tu primer oro y tu primera gema.
   const first = createChallenger(state, rng, 5);
   first.fated = true;

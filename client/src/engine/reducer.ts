@@ -1,3 +1,4 @@
+import { bait, explore, leaveEncounter, setCompanion, throwOrb } from './explore';
 import type { GameAction, GameState } from '../domain/types';
 import { createInitialState } from '../data/seed';
 import {
@@ -44,6 +45,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       break;
     case 'buyAndAssign':
       ok = buyAndAssign(s, action.catalogId, action.leaderId);
+      break;
+    case 'explore':
+      ok = explore(s, action.zoneId);
+      break;
+    case 'throwOrb':
+      ok = throwOrb(s, Math.random);
+      break;
+    case 'bait':
+      ok = bait(s);
+      break;
+    case 'companion':
+      ok = setCompanion(s, action.creatureId);
+      break;
+    case 'leaveEncounter':
+      ok = leaveEncounter(s);
       break;
     case 'unlock':
       ok = unlock(s, action.key);

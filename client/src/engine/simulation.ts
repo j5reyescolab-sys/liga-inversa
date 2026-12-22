@@ -13,6 +13,7 @@ import { addCreatureXp, addLeaderXp, tickTraining } from './actions';
 import { createChallenger, growPool, pickTeam, regionTeamSize } from './challengers';
 import { fightGuard, fightStage } from './fighters';
 import { pushLog } from './log';
+import { tickExpedition } from './explore';
 
 const BATTLE_TICKS = 6;
 const RECOVER_TICKS = 8;
@@ -185,6 +186,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
 export function runTick(s: GameState, rng: Rng): void {
   s.tick += 1;
   tickTraining(s);
+  tickExpedition(s, rng);
 
   const survivors: Challenger[] = [];
   for (const ch of s.challengers) {

@@ -1,5 +1,5 @@
 // Convierte partidas guardadas a la forma actual sin perder progreso.
-import { speciesStats } from '../data/catalog';
+import { kurimonByName, speciesStats } from '../data/catalog';
 import type { GameState } from '../domain/types';
 
 export function migrate(s: GameState): GameState {
@@ -20,6 +20,15 @@ export function migrate(s: GameState): GameState {
     c.stats.sat = Math.round(base.sat * (c.stats.atk / base.atk));
     c.stats.sdf = Math.round(base.sdf * (c.stats.def / base.def));
   }
+  // Kuridex: todo lo que ya tienes cuenta como capturado.
+  if (!s.dex) {
+    const own = [...new Set(s.creatures.map((c) => c.kuri ?? kurimonByName(c.name)?.no).filter((n): n is number => !!n))];
+    s.dex = { discovered: [...own], captured: own };
+  }
+  s.expedition ??= null;
+  s.encounter ??= null;
+  // El Gimnasio 1 se gestiona sin gemas.
+  for (const k of ['gym-1:nivel', 'gym-1:kurimons']) if (!s.unlocks.includes(k)) s.unlocks.push(k);
   // Los informes de combate antiguos (por turnos) no se pueden reproducir.
   s.battles = (s.battles ?? []).filter((b) => Array.isArray(b.log));
   return s;

@@ -1,3 +1,4 @@
+import { Explore } from '../components/Explore';
 import { useRef, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ChallengerCard } from '../components/ChallengerCard';
@@ -12,7 +13,22 @@ import { guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import type { Go } from '../store/useRoute';
 
-export function MapPage({ go }: { go: Go }) {
+export function MapPage({ go, param }: { go: Go; param: string | null }) {
+  const { state: s } = useGame();
+  const zones = param !== null;
+  const tab = (on: boolean) => `flex-1 rounded-full px-3 py-2 text-sm font-bold ${on ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-400'}`;
+  return (
+    <div>
+      <div className="mb-4 flex gap-2">
+        <button className={tab(!zones)} onClick={() => go('mapa')}>🏟️ La Liga</button>
+        <button className={tab(zones)} onClick={() => go('mapa', 'zonas')}>🧭 Explorar {s.encounter ? '❗' : ''}</button>
+      </div>
+      {zones ? <Explore zoneId={param === 'zonas' ? null : param} /> : <LeagueMap go={go} />}
+    </div>
+  );
+}
+
+function LeagueMap({ go }: { go: Go }) {
   const { state: s, dispatch } = useGame();
   const [seg, setSeg] = useState<number | null>(null);
   const [swapping, setSwapping] = useState(false);

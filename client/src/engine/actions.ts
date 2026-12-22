@@ -3,6 +3,7 @@
 import { ASPIRANT_SLOT_COSTS, clearsForSlot, gymKey, unlockGems, GLOBAL_PERKS, GYM_PERKS, MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
 import { CATALOG, newCreatureFrom } from '../data/catalog';
 import type { GlobalPerk, GymPerk } from '../domain/constants';
+import { copyPrice } from '../domain/dex';
 import { isUnlocked } from '../domain/formulas';
 import {
   TRAIN_CREATURE_COST,
@@ -293,13 +294,14 @@ export function swapGuard(s: GameState, outId: string, inId: string): boolean {
 /** Compra un bicho del catálogo con gemas: aparece libre en tu colección. */
 export function buyCreature(s: GameState, catalogId: string): boolean {
   const entry = CATALOG.find((e) => e.id === catalogId);
-  if (!entry) return false;
-  const cost: Cost = { oro: entry.price };
+  // Solo se consiguen más unidades de lo ya capturado.
+  if (!entry || !s.dex.captured.includes(entry.no)) return false;
+  const cost: Cost = { oro: copyPrice(s, entry) };
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
   s.purchaseCounter += 1;
   s.creatures.push(newCreatureFrom(entry, `cr-b${s.purchaseCounter}`));
-  pushLog(s, 'mejora', `Compras a ${entry.name} (${entry.type}) para tu Kuridex.`);
+  pushLog(s, 'mejora', `Consigues otra unidad de ${entry.name}.`);
   return true;
 }
 

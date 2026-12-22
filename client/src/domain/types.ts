@@ -198,6 +198,12 @@ export interface GameState {
   aspirantSlots: number;
   /** Posibilidades ya abiertas con gemas (ver UNLOCK en constants). */
   unlocks: string[];
+  /** Kuridex: números descubiertos y capturados. */
+  dex: { discovered: number[]; captured: number[] };
+  /** Exploración en marcha (solo una a la vez). */
+  expedition: { zoneId: string; ticksLeft: number } | null;
+  /** Kurimon salvaje esperando a que intentes capturarlo. */
+  encounter: { no: number; zoneId: string; turns: number; bait: number; companionId: string | null; note: string } | null;
   /** Premio por mostrar al jugador. */
   pendingReward: Reward | null;
   resources: Resources;
@@ -265,6 +271,11 @@ export type GameAction =
   | { type: 'buyAndAssign'; catalogId: string; leaderId: string }
   | { type: 'unlockSpeed'; speed: 3 | 8 }
   | { type: 'buyAspirantSlot' }
+  | { type: 'explore'; zoneId: string }
+  | { type: 'throwOrb' }
+  | { type: 'bait' }
+  | { type: 'companion'; creatureId: string | null }
+  | { type: 'leaveEncounter' }
   | { type: 'unlock'; key: string }
   | { type: 'upgradeElite'; id: string }
   | { type: 'changeEliteType'; id: string; newType: CreatureType }
