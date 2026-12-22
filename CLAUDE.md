@@ -12,3 +12,4 @@ Juego de navegador de criaturas originales (Kurimons). Idioma de trabajo: españ
 - Universo propio: sin nombres ni arte de Pokémon.
 - Combate automático y simultáneo, sin turnos. Daño por tipos con tope x2.
 - La historia inicial no se puede saltar.
+- Dos monedas: oro (mejorar y comprar) y gemas (escasas; abren posibilidades gimnasio a gimnasio). Nada de miles de gemas salvo al final del juego. Cuanto más aguante la Liga, más oro y gemas.

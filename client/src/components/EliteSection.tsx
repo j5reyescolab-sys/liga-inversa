@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { CreatureArt, Portrait } from './art';
 import { Avatar } from './Avatar';
+import { UnlockCard } from './UnlockCard';
+import { GLOBAL_PERKS } from '../domain/constants';
 import { ActionButton, Drawer, LevelChip, LockNote, TypeBadge } from './ui';
 import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
 import { eliteLevelFor, eliteMaxLevel, eliteTypeChangeCost, eliteUpgradeCost, elitePower, isUnlocked, lockText } from '../domain/formulas';
@@ -56,6 +58,8 @@ export function EliteSection() {
         </div>
       </div>
 
+      <div className="mt-3 max-w-xs"><UnlockCard unlockKey="altomando" {...GLOBAL_PERKS.altomando} hint="Subir niveles y cambiar tipos aquí arriba" /></div>
+
       <Drawer open={!!member || champOpen} onClose={() => setOpenId(null)} accent={member ? TYPE_META[member.type].color : '#fbbf24'}>
         {member && (
           <div className="space-y-4">
@@ -69,13 +73,13 @@ export function EliteSection() {
             </div>
             <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, member.level))}</b> <span className="text-xs text-slate-500">· nivel {member.level}/{eliteMaxLevel(member.id)}</span></div>
             <TeamRow team={member.team} prefix={member.id} />
-            <ActionButton label={`Subir a nivel ${member.level + 1}`} cost={eliteUpgradeCost(member.level)} resources={s.resources} maxed={member.level >= eliteMaxLevel(member.id)} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: member.id })} />
+            <ActionButton label={`Subir a nivel ${member.level + 1}`} cost={eliteUpgradeCost(member.level)} resources={s.resources} maxed={member.level >= eliteMaxLevel(member.id)} lock={lockText(s, 'altomando')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: member.id })} />
             <div>
-              <div className="mb-1 text-xs font-bold text-slate-300">Cambiar de tipo · 💎 {eliteTypeChangeCost(member.level).gemas}</div>
-              {!isUnlocked(s, 'gymType') && <LockNote text={lockText(s, 'gymType') ?? ''} />}
+              <div className="mb-1 text-xs font-bold text-slate-300">Cambiar de tipo · 🪙 {eliteTypeChangeCost(member.level).oro}</div>
+              {!isUnlocked(s, 'altomando') && <LockNote text={lockText(s, 'altomando') ?? ''} />}
               <div className="flex flex-wrap gap-1">
                 {CREATURE_TYPES.filter((t) => t !== member.type).map((t) => (
-                  <button key={t} title={TYPE_META[t].label} disabled={!isUnlocked(s, 'gymType') || (eliteTypeChangeCost(member.level).gemas ?? 0) > s.resources.gemas} onClick={() => dispatch({ type: 'changeEliteType', id: member.id, newType: t })} className="rounded-lg px-2 py-1 text-[11px] font-bold enabled:hover:brightness-125 disabled:opacity-35" style={{ background: `${TYPE_META[t].color}22`, color: TYPE_META[t].color, border: `1px solid ${TYPE_META[t].color}55` }}>
+                  <button key={t} title={TYPE_META[t].label} disabled={!isUnlocked(s, 'altomando') || (eliteTypeChangeCost(member.level).oro ?? 0) > s.resources.oro} onClick={() => dispatch({ type: 'changeEliteType', id: member.id, newType: t })} className="rounded-lg px-2 py-1 text-[11px] font-bold enabled:hover:brightness-125 disabled:opacity-35" style={{ background: `${TYPE_META[t].color}22`, color: TYPE_META[t].color, border: `1px solid ${TYPE_META[t].color}55` }}>
                     {TYPE_META[t].icon} {TYPE_META[t].label}
                   </button>
                 ))}
@@ -95,7 +99,7 @@ export function EliteSection() {
             </div>
             <div className="text-sm text-slate-300">Poder <b className="text-amber-300">{elitePower(eliteLevelFor(s, s.champion.level))}</b> <span className="text-xs text-slate-500">· nivel {s.champion.level}/{eliteMaxLevel('champion')}</span></div>
             <TeamRow team={s.champion.team} prefix="champ" />
-            <ActionButton label={`Subir a nivel ${s.champion.level + 1}`} cost={eliteUpgradeCost(s.champion.level)} resources={s.resources} maxed={s.champion.level >= eliteMaxLevel('champion')} lock={lockText(s, 'gymLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: 'champion' })} />
+            <ActionButton label={`Subir a nivel ${s.champion.level + 1}`} cost={eliteUpgradeCost(s.champion.level)} resources={s.resources} maxed={s.champion.level >= eliteMaxLevel('champion')} lock={lockText(s, 'altomando')} variant="gold" onClick={() => dispatch({ type: 'upgradeElite', id: 'champion' })} />
             <p className="text-xs text-slate-500">El aspecto de tu Campeón se cambia desde la tarjeta con tu nombre, en el menú.</p>
           </div>
         )}

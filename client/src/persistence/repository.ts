@@ -22,6 +22,14 @@ export const localStorageRepository: GameRepository = {
       parsed.battles = (parsed.battles ?? []).filter((b) => Array.isArray(b.log));
       // Partidas anteriores a la mejora: conservan los aspirantes simultáneos que ya tenían.
       parsed.aspirantSlots ??= Math.min(3, 1 + Math.floor(parsed.totals.leagueBreaches / 4));
+      // Partidas anteriores al oro: las gemas de antes pasan a ser oro, y recibes
+      // una gema por cada vez que te superaron (máx. 10) para abrir lo que quieras.
+      if (parsed.resources.oro === undefined) {
+        parsed.resources.oro = parsed.resources.gemas;
+        parsed.resources.gemas = Math.min(10, parsed.totals.leagueBreaches);
+        parsed.pendingReward = null;
+      }
+      parsed.unlocks ??= [];
       return parsed;
     } catch {
       return null;

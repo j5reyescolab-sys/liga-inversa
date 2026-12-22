@@ -94,10 +94,10 @@ export function SectionTitle({ icon, title, subtitle, right }: { icon: string; t
 }
 
 export function CostLabel({ cost, resources }: { cost: Cost; resources: Resources }) {
-  const gemas = cost.gemas ?? 0;
   return (
     <span className="inline-flex gap-2 text-[12px] font-bold">
-      <span className={gemas > resources.gemas ? 'text-red-400' : 'text-cyan-300'}>💎 {gemas.toLocaleString('es')}</span>
+      {cost.oro !== undefined && <span className={cost.oro > resources.oro ? 'text-red-400' : 'text-amber-300'}>🪙 {cost.oro.toLocaleString('es')}</span>}
+      {cost.gemas !== undefined && <span className={cost.gemas > resources.gemas ? 'text-red-400' : 'text-cyan-300'}>💎 {cost.gemas}</span>}
     </span>
   );
 }

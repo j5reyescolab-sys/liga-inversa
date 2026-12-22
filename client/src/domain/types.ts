@@ -161,7 +161,9 @@ export interface LogEntry {
 }
 
 export interface Resources {
-  /** Única moneda: solo se gana cuando un aspirante supera (o abandona) la Liga. */
+  /** Para mejorar y comprar. */
+  oro: number;
+  /** Escasas: abren posibilidades nuevas. Cuanto más aguanta tu Liga, más recibes. */
   gemas: number;
   honor: number;
 }
@@ -188,6 +190,8 @@ export interface GameState {
   speedLevel: number;
   /** Aspirantes que pueden estar a la vez (mejora comprada, de 1 a 5). */
   aspirantSlots: number;
+  /** Posibilidades ya abiertas con gemas (ver UNLOCK en constants). */
+  unlocks: string[];
   /** Premio por mostrar al jugador. */
   pendingReward: Reward | null;
   resources: Resources;
@@ -216,17 +220,19 @@ export interface GameState {
 }
 
 export interface Cost {
+  oro?: number;
   gemas?: number;
 }
 
 /** Premio por la visita de un aspirante, pendiente de enseñar al jugador. */
 export interface Reward {
   challenger: string;
+  oro: number;
   kind: 'clear' | 'giveup';
   gemas: number;
   /** Ciclos que tardó el aspirante (solo si superó la Liga). */
   ticks: number;
-  /** Mejoras que se desbloquean con esta superación. */
+  /** Avisos de novedades con esta superación. */
   unlocked: string[];
 }
 
@@ -253,6 +259,7 @@ export type GameAction =
   | { type: 'buyAndAssign'; catalogId: string; leaderId: string }
   | { type: 'unlockSpeed'; speed: 3 | 8 }
   | { type: 'buyAspirantSlot' }
+  | { type: 'unlock'; key: string }
   | { type: 'upgradeElite'; id: string }
   | { type: 'changeEliteType'; id: string; newType: CreatureType }
   | { type: 'dismissReward' }

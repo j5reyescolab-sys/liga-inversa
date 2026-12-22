@@ -8,8 +8,7 @@ import {
   TEAM_SIZE,
   TICK_MS,
 } from './constants';
-import { CHAMPION_MAX_LEVEL, ELITE_MAX_LEVELS, FEATURE_UNLOCKS } from './constants';
-import type { Feature } from './constants';
+import { CHAMPION_MAX_LEVEL, ELITE_MAX_LEVELS, teamSlotGems, unlockGems } from './constants';
 import { kurimonByName } from '../data/catalog';
 import { matchupFactor, typesOf } from './typechart';
 import type { Defender } from './typechart';
@@ -197,30 +196,31 @@ export const gymDifficulty = (power: number): number =>
 // ---- Economía ------------------------------------------------------------
 
 
-export const gymUpgradeCost = (g: Gym): Cost => ({ gemas: Math.round(0.4 * g.level * g.level) });
-export const gymFortifyCost = (g: Gym): Cost => ({ gemas: 150 * (g.fortification + 1) });
-export const leaderUpgradeCost = (l: Leader): Cost => ({ gemas: Math.round(1.0 * l.level * l.level) });
-export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ gemas: 20 + 2 * l.stats[stat] });
-export const gymTypeChangeCost = (g: Gym): Cost => ({ gemas: 60 * g.level });
-export const teamExpandCost = (g: Gym): Cost => ({ gemas: 250 * (g.teamSize - 2) });
+export const gymUpgradeCost = (g: Gym): Cost => ({ oro: Math.round(0.4 * g.level * g.level) });
+export const gymFortifyCost = (g: Gym): Cost => ({ oro: 150 * (g.fortification + 1) });
+export const leaderUpgradeCost = (l: Leader): Cost => ({ oro: Math.round(1.0 * l.level * l.level) });
+export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ oro: 20 + 2 * l.stats[stat] });
+export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 60 * g.level });
+export const teamExpandCost = (g: Gym): Cost => ({ gemas: teamSlotGems(g.teamSize) });
 export const MAX_CREATURE_STAT = 160;
-export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ gemas: 30 + Math.floor(c.stats[k] / 2) });
+export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ oro: 30 + Math.floor(c.stats[k] / 2) });
 export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 2, def: 2, spd: 2 };
-export const learnMoveCost = (c: Creature): Cost => ({ gemas: 60 + 40 * (c.moves.length - 1) });
-export const eliteUpgradeCost = (level: number): Cost => ({ gemas: 40 * level });
-export const eliteTypeChangeCost = (level: number): Cost => ({ gemas: 25 * level });
-export const TRAIN_CREATURE_COST: Cost = { gemas: 30 };
+export const learnMoveCost = (c: Creature): Cost => ({ oro: 60 + 40 * (c.moves.length - 1) });
+export const eliteUpgradeCost = (level: number): Cost => ({ oro: 40 * level });
+export const eliteTypeChangeCost = (level: number): Cost => ({ oro: 25 * level });
+export const TRAIN_CREATURE_COST: Cost = { oro: 30 };
 
-export const canAfford = (r: Resources, cost: Cost): boolean => (cost.gemas ?? 0) <= r.gemas;
+export const canAfford = (r: Resources, cost: Cost): boolean => (cost.oro ?? 0) <= r.oro && (cost.gemas ?? 0) <= r.gemas;
 
-// ---- Mejoras desbloqueables ---------------------------------------------------
+// ---- Posibilidades abiertas con gemas ------------------------------------------
 
 export const clearsOf = (s: GameState): number => s.totals.leagueBreaches;
-export const isUnlocked = (s: GameState, f: Feature): boolean => clearsOf(s) >= FEATURE_UNLOCKS[f].clears;
-/** Texto del candado, o null si la mejora ya está disponible. */
-export const lockText = (s: GameState, f: Feature): string | null => {
-  const need = FEATURE_UNLOCKS[f].clears - clearsOf(s);
-  return need <= 0 ? null : `Se desbloquea al ser superada la Liga ${FEATURE_UNLOCKS[f].clears === 1 ? 'por primera vez' : `${FEATURE_UNLOCKS[f].clears} veces`}`;
+export const isUnlocked = (s: GameState, key: string): boolean => s.unlocks.includes(key);
+/** Texto del candado, o null si ya está abierto. */
+export const lockText = (s: GameState, key: string): string | null => {
+  if (isUnlocked(s, key)) return null;
+  const n = unlockGems(key) ?? 1;
+  return `Ábrelo con ${n} ${n === 1 ? 'gema' : 'gemas'}`;
 };
 
 export const gymAtMax = (g: Gym) => g.level >= gymMaxLevel(g.number);

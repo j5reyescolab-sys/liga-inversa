@@ -2,7 +2,7 @@ import type { Dispatch } from 'react';
 import { CreatureArt } from './art';
 import { StatGrid, StatusPill } from './creature';
 import { CostLabel, LevelChip, LockNote, ProgressBar, RarityBadge, TypeBadges } from './ui';
-import { CREATURE_TYPES, MAX_MOVES, TYPE_META } from '../domain/constants';
+import { CREATURE_TYPES, MAX_MOVES, TYPE_META, gymKey } from '../domain/constants';
 import { creaturePower, creatureXpToNext, isUnlocked, learnMoveCost, lockText, specialtyBonus } from '../domain/formulas';
 import { ratioVs, typesOf } from '../domain/typechart';
 import type { Creature, GameAction, GameState, Leader } from '../domain/types';
@@ -10,6 +10,10 @@ import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 /** Ficha de una criatura: datos, estadísticas y editor de ataques. Las acciones van como children. */
 export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; s: GameState; dispatch: Dispatch<GameAction>; children?: React.ReactNode }) {
   const color = TYPE_META[c.type].color;
+  const gymId = s.leaders.find((l) => l.id === c.leaderId)?.gymId;
+  // En un gimnasio hay que abrir "Cambiar habilidades"; fuera de ellos, solo cuesta oro.
+  const movesKey = c.status === 'assigned' && gymId ? gymKey(gymId, 'ataques') : null;
+  const canMoves = !movesKey || isUnlocked(s, movesKey);
   return (
     <div className="space-y-4">
       <div className="text-center">
@@ -31,18 +35,18 @@ export function CreatureDetailBody({ c, s, dispatch, children }: { c: Creature; 
           {c.moves.map((m, i) => (
             <span key={m} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold" style={{ background: `${TYPE_META[m].color}22`, color: TYPE_META[m].color, border: `1px solid ${TYPE_META[m].color}55` }}>
               {TYPE_META[m].icon} {TYPE_META[m].label}{i === 0 && <span className="text-[10px] opacity-60"> · innato</span>}
-              {i > 0 && isUnlocked(s, 'moves') && <button title="Olvidar" onClick={() => dispatch({ type: 'forgetMove', creatureId: c.id, moveType: m })} className="ml-1 opacity-70 hover:opacity-100">✕</button>}
+              {i > 0 && canMoves && <button title="Olvidar" onClick={() => dispatch({ type: 'forgetMove', creatureId: c.id, moveType: m })} className="ml-1 opacity-70 hover:opacity-100">✕</button>}
             </span>
           ))}
         </div>
-        {!isUnlocked(s, 'moves') ? (
-          <LockNote text={lockText(s, 'moves') ?? ''} />
+        {!canMoves ? (
+          <LockNote text={`Cambiar habilidades: ${lockText(s, movesKey!)} en su gimnasio`} />
         ) : c.moves.length < MAX_MOVES ? (
           <>
             <div className="text-[11px] text-slate-400">Enseñar un ataque de otro tipo · <CostLabel cost={learnMoveCost(c)} resources={s.resources} /></div>
             <div className="flex flex-wrap gap-1">
               {CREATURE_TYPES.filter((t) => !c.moves.includes(t)).map((t) => (
-                <button key={t} title={TYPE_META[t].label} disabled={(learnMoveCost(c).gemas ?? 0) > s.resources.gemas} onClick={() => dispatch({ type: 'learnMove', creatureId: c.id, moveType: t })} className="rounded-md bg-white/5 px-1.5 py-1 text-xs hover:bg-white/15 disabled:opacity-40">
+                <button key={t} title={TYPE_META[t].label} disabled={(learnMoveCost(c).oro ?? 0) > s.resources.oro} onClick={() => dispatch({ type: 'learnMove', creatureId: c.id, moveType: t })} className="rounded-md bg-white/5 px-1.5 py-1 text-xs hover:bg-white/15 disabled:opacity-40">
                   {TYPE_META[t].icon}
                 </button>
               ))}

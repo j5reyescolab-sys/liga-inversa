@@ -156,11 +156,12 @@ export function createInitialState(rng: () => number = Math.random): GameState {
       avatar: { ...DEFAULT_AVATAR, skin: 3, hairStyle: 8, hairColor: HAIR_COLORS[8], eyeStyle: 3, eyeColor: '#d97706', brows: 1, mouth: 3, outfit: 6, outfitColor: OUTFIT_COLORS[0], head: 0, face: 2, neck: 1, bg: '#7f1d1d' },
     },
     introDone: false,
-    resources: { gemas: 0, honor: 0 },
+    resources: { oro: 0, gemas: 0, honor: 0 },
     nextArrival: 0,
     purchaseCounter: 0,
     speedLevel: 1,
     aspirantSlots: 1,
+    unlocks: [],
     pendingReward: null,
     // Solo empiezas con los bichos que ya defienden gimnasios y caminos; el resto se compra.
     creatures: structuredClone(creatures.filter((c) => c.status === 'assigned' || c.status === 'guarding')),
@@ -177,7 +178,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     lastSavedAt: Date.now(),
     totals: { defensesWon: 0, leagueBreaches: 0, challengersDefeated: 0, clearTicksTotal: 0, fastestClear: null },
   };
-  // El primer aspirante es el tutorial: siempre gana, y de ahí salen tus primeras gemas.
+  // El primer aspirante es el tutorial: siempre gana, y de ahí salen tu primer oro y tu primera gema.
   const first = createChallenger(state, rng, 5);
   first.fated = true;
   first.title = 'Primer aspirante';
@@ -186,7 +187,7 @@ export function createInitialState(rng: () => number = Math.random): GameState {
     id: 'log-0',
     ts: Date.now(),
     kind: 'sistema',
-    text: 'Un aspirante llega a tu Liga. Míralo avanzar: cuando te supere, recibirás gemas para empezar a reforzarla.',
+    text: 'Un aspirante llega a tu Liga. Míralo avanzar: cuando te supere, recibirás oro y tu primera gema para empezar a reforzarla.',
   });
   return state;
 }

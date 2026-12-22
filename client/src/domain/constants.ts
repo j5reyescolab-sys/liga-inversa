@@ -83,49 +83,46 @@ export const ARRIVAL_DELAY = 45;
 
 /**
  * Mejora "Más aspirantes": cuántos pueden intentar la Liga a la vez (empiezas con 1).
- * Cada vez que te superan se desbloquea el siguiente nivel, que se compra con gemas.
+ * Cada vez que te superan se desbloquea el siguiente nivel, que se compra con oro.
  */
 export const ASPIRANT_SLOT_COSTS: Record<number, number> = { 2: 400, 3: 1000, 4: 2000, 5: 3500 };
 export const clearsForSlot = (slot: number): number => slot - 1;
 
-/** Velocidades de simulación que se compran con gemas (la x1 y la pausa son gratis). */
+/** Velocidades de simulación que se compran con oro (la x1 y la pausa son gratis). */
 export const SPEED_COSTS: Record<3 | 8, number> = { 3: 250, 8: 900 };
 
-/** Recompensas en gemas. */
-export const clearReward = (minutes: number, difficulty: number): number =>
+/** Oro: crece con lo que aguanta tu Liga. */
+export const clearGold = (minutes: number, difficulty: number): number =>
   Math.round((300 + 60 * minutes) * (0.6 + 0.2 * difficulty));
-export const giveUpReward = (stage: number, difficulty: number): number =>
-  Math.round((15 + 10 * stage) * (0.6 + 0.2 * difficulty));
+export const giveUpGold = (difficulty: number, minutes: number): number =>
+  Math.round((100 + 20 * minutes) * (0.6 + 0.2 * difficulty));
+/** Gemas: pocas. 1 si te superan en menos de 11 minutos, y 1 más por cada 2 minutos extra (máx. 5). */
+export const clearGems = (minutes: number): number => Math.max(1, Math.min(5, 1 + Math.floor((minutes - 9) / 2)));
+/** Y 1 gema por cada tantos aspirantes que se rinden: así una Liga más dura da más, no menos. */
+export const GIVEUPS_PER_GEM = 4;
 
-export type Feature =
-  | 'buyCreatures'
-  | 'teamEdit'
-  | 'gymLevel'
-  | 'creatureTrain'
-  | 'leaderLevel'
-  | 'fortify'
-  | 'leaderStats'
-  | 'moves'
-  | 'creatureStats'
-  | 'guardians'
-  | 'teamExpand'
-  | 'gymType';
-
-/** Veces que la Liga debe ser superada para desbloquear cada mejora. */
-export const FEATURE_UNLOCKS: Record<Feature, { clears: number; label: string }> = {
-  buyCreatures: { clears: 1, label: 'Comprar Kurimons en la tienda' },
-  teamEdit: { clears: 1, label: 'Cambiar los equipos defensivos' },
-  gymLevel: { clears: 1, label: 'Subir el nivel de los gimnasios' },
-  creatureTrain: { clears: 2, label: 'Entrenar Kurimons' },
-  leaderLevel: { clears: 2, label: 'Subir el nivel de los líderes' },
-  fortify: { clears: 2, label: 'Fortificar gimnasios' },
-  leaderStats: { clears: 3, label: 'Mejorar atributos de los líderes' },
-  moves: { clears: 3, label: 'Enseñar y olvidar ataques' },
-  creatureStats: { clears: 4, label: 'Entrenar estadísticas de Kurimons' },
-  guardians: { clears: 2, label: 'Cambiar los guardianes de los mini combates' },
-  teamExpand: { clears: 5, label: 'Ampliar el equipo con más huecos' },
-  gymType: { clears: 6, label: 'Cambiar el tipo de un gimnasio' },
+// ---- Posibilidades que se abren con gemas ---------------------------------------
+export type GymPerk = 'nivel' | 'kurimons' | 'ataques' | 'tipo';
+export const GYM_PERKS: Record<GymPerk, { icon: string; label: string; hint: string; gems: number }> = {
+  nivel: { icon: '📈', label: 'Aumentar nivel', hint: 'Subir con oro el gimnasio y su líder, y fortificarlo', gems: 1 },
+  kurimons: { icon: '🔁', label: 'Cambiar Kurimons', hint: 'Sorprende al aspirante con otro equipo', gems: 1 },
+  ataques: { icon: '⚔️', label: 'Cambiar habilidades', hint: 'Enseñar y olvidar ataques a los Kurimons de este gimnasio', gems: 1 },
+  tipo: { icon: '🎭', label: 'Cambiar el tipo', hint: 'Reconvertir el gimnasio a otro tipo', gems: 2 },
 };
+export const gymKey = (gymId: string, perk: GymPerk): string => `${gymId}:${perk}`;
+export const GLOBAL_PERKS = {
+  camino: { icon: '🛤️', label: 'Guardianes del camino', gems: 1 },
+  altomando: { icon: '👑', label: 'Mejorar Alto Mando y Campeón', gems: 2 },
+} as const;
+export type GlobalPerk = keyof typeof GLOBAL_PERKS;
+/** Precio en gemas de una posibilidad, o undefined si la clave no existe. */
+export const unlockGems = (key: string): number | undefined => {
+  if (key in GLOBAL_PERKS) return GLOBAL_PERKS[key as GlobalPerk].gems;
+  const [gym, perk] = key.split(':');
+  return /^gym-[1-8]$/.test(gym) && perk in GYM_PERKS ? GYM_PERKS[perk as GymPerk].gems : undefined;
+};
+/** Cada hueco extra de equipo cuesta 1, 2 y 3 gemas. */
+export const teamSlotGems = (teamSize: number): number => teamSize - 2;
 
 // ---- Escala de niveles ----------------------------------------------------------
 /** Nivel máximo de cada etapa: gimnasios 20-55, Alto Mando 60-75, Campeón 80. */

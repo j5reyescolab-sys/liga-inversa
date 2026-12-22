@@ -1,6 +1,6 @@
 import { Portrait } from './art';
 import { ActionButton, LevelChip, ProgressBar, TypeBadge } from './ui';
-import { LEADER_STAT_META, MAX_LEADER_STAT, TYPE_META } from '../domain/constants';
+import { LEADER_STAT_META, MAX_LEADER_STAT, TYPE_META, gymKey } from '../domain/constants';
 import {
   isUnlocked, leaderAtMax, leaderBoost, relayChance, superEffectiveResist, leaderMaxLevel, leaderStatCost, leaderUpgradeCost,
   leaderXpToNext, lockText, specialtyBonus, statAtMax, 
@@ -46,15 +46,15 @@ export function LeaderPanel({ leader: l }: { leader: Leader }) {
               </div>
               <button
                 className="btn btn-ghost mt-1.5 w-full !px-1 !py-1 text-[11px]"
-                disabled={!isUnlocked(s, 'leaderStats') || statAtMax(l, k) || (leaderStatCost(l, k).gemas ?? 0) > s.resources.gemas}
+                disabled={!isUnlocked(s, gymKey(l.gymId, 'nivel')) || statAtMax(l, k) || (leaderStatCost(l, k).oro ?? 0) > s.resources.oro}
                 onClick={() => dispatch({ type: 'trainLeaderStat', leaderId: l.id, stat: k })}
               >
-                {isUnlocked(s, 'leaderStats') ? `+2 · 💎 ${leaderStatCost(l, k).gemas}` : '🔒'}
+                {isUnlocked(s, gymKey(l.gymId, 'nivel')) ? `+2 · 🪙 ${leaderStatCost(l, k).oro}` : '🔒'}
               </button>
             </div>
           ))}
         </div>
-        <ActionButton label={`Subir líder a nivel ${l.level + 1}`} cost={leaderUpgradeCost(l)} resources={s.resources} maxed={leaderAtMax(l)} lock={lockText(s, 'leaderLevel')} variant="gold" onClick={() => dispatch({ type: 'upgradeLeader', leaderId: l.id })} />
+        <ActionButton label={`Subir líder a nivel ${l.level + 1}`} cost={leaderUpgradeCost(l)} resources={s.resources} maxed={leaderAtMax(l)} lock={lockText(s, gymKey(l.gymId, 'nivel'))} variant="gold" onClick={() => dispatch({ type: 'upgradeLeader', leaderId: l.id })} />
         <div className="text-center text-[10px] text-slate-600">Nivel máx. de este líder: {leaderMaxLevel(l)}. Los atributos se explican debajo de cada barra.</div>
       </div>
     </div>

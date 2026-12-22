@@ -19,7 +19,8 @@ function ResourceBar() {
   );
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {chip('💎', r.gemas, '#67e8f9', 'Gemas: las ganas cuando un aspirante supera o abandona tu Liga')}
+      {chip('🪙', r.oro, '#fcd34d', 'Oro: para mejorar y comprar')}
+      {chip('💎', r.gemas, '#67e8f9', 'Gemas: para abrir posibilidades nuevas. Cuanto más aguante tu Liga, más recibes')}
       {chip('🏅', r.honor, '#f0abfc', 'Honor')}
     </div>
   );
@@ -123,19 +124,19 @@ export function Layout({ route, go, children }: { route: Route; go: (r: Route) =
               const owned = v <= state.speedLevel;
               const cost = v === 3 || v === 8 ? SPEED_COSTS[v] : 0;
               const needPrev = v === 8 && state.speedLevel < 3;
-              const afford = state.resources.gemas >= cost;
+              const afford = state.resources.oro >= cost;
               return (
                 <button
                   key={v}
                   disabled={!owned && (needPrev || !afford)}
-                  title={owned ? undefined : needPrev ? 'Primero desbloquea la x3' : `Desbloquear x${v} para siempre: ${cost} gemas`}
+                  title={owned ? undefined : needPrev ? 'Primero desbloquea la x3' : `Desbloquear x${v} para siempre: ${cost} de oro`}
                   onClick={() => {
                     if (!owned) dispatch({ type: 'unlockSpeed', speed: v as 3 | 8 });
                     setSpeed(v);
                   }}
                   className={`rounded-lg px-2 py-1 font-bold disabled:opacity-40 ${speed === v ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}
                 >
-                  {v === 0 ? '⏸' : owned ? `x${v}` : `🔒 x${v} · 💎${cost}`}
+                  {v === 0 ? '⏸' : owned ? `x${v}` : `🔒 x${v} · 🪙${cost}`}
                 </button>
               );
             })}

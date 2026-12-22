@@ -19,12 +19,12 @@ export function AspirantUpgrade() {
             ? 'Ya tienes el máximo de aspirantes a la vez.'
             : locked
               ? `El siguiente nivel se desbloquea cuando superen tu Liga ${clearsForSlot(next)} ${clearsForSlot(next) === 1 ? 'vez' : 'veces'} (llevas ${s.totals.leagueBreaches}).`
-              : 'Más aspirantes a la vez significa más combates y más gemas. Van llegando de uno en uno.'}
+              : 'Más aspirantes a la vez significa más combates y más oro y gemas. Van llegando de uno en uno.'}
         </p>
       </div>
       {cost && (
-        <button className="btn btn-gold" disabled={locked || s.resources.gemas < cost} onClick={() => dispatch({ type: 'buyAspirantSlot' })}>
-          Subir a {next} · 💎 {cost.toLocaleString('es')}
+        <button className="btn btn-gold" disabled={locked || s.resources.oro < cost} onClick={() => dispatch({ type: 'buyAspirantSlot' })}>
+          Subir a {next} · 🪙 {cost.toLocaleString('es')}
         </button>
       )}
     </div>

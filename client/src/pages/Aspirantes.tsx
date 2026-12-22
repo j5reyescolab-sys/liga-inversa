@@ -13,7 +13,7 @@ export function Aspirantes() {
       <SectionTitle
         icon="⚔️"
         title="Aspirantes"
-        subtitle="Quién intenta superar tu Liga, por dónde va, su equipo y los Kurimons que ha conseguido. Si te superan, recibes gemas; si se rinden, también unas pocas."
+        subtitle="Quién intenta superar tu Liga, por dónde va, su equipo y los Kurimons que ha conseguido. Si te superan, cuanto más tarden más oro y gemas recibes. Si se rinden, recibes oro, y una gema cada 4 rendiciones."
       />
       <AspirantUpgrade />
       {waiting && <p className="mb-3 text-sm text-slate-400">Próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b>.</p>}

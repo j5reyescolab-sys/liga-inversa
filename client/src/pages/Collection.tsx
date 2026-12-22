@@ -2,22 +2,20 @@ import { useState } from 'react';
 import { CreatureArt } from '../components/art';
 import { CreatureCard } from '../components/creature';
 import { CreatureDetailBody } from '../components/CreatureDetail';
-import { ActionButton, Drawer, LockNote, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
+import { ActionButton, Drawer, RarityBadge, SectionTitle, TypeBadges } from '../components/ui';
 import { typesOf } from '../domain/typechart';
 import { CATALOG } from '../data/catalog';
 import { BRANCHED } from '../data/kuridex';
-import { CREATURE_TYPES, TYPE_META } from '../domain/constants';
-import { TRAIN_CREATURE_COST, isUnlocked, lockText, specialtyBonus, teamSizeOf } from '../domain/formulas';
+import { CREATURE_TYPES, TYPE_META, gymKey } from '../domain/constants';
+import { TRAIN_CREATURE_COST, isUnlocked, specialtyBonus, teamSizeOf } from '../domain/formulas';
 import type { CreatureStatus, CreatureType } from '../domain/types';
 import { useGame } from '../store/GameProvider';
 
 function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t: CreatureType | 'all') => void; pill: (a: boolean) => string }) {
   const { state: s, dispatch } = useGame();
-  const lock = lockText(s, 'buyCreatures');
   const list = CATALOG.filter((e) => type === 'all' || typesOf(e).includes(type));
   return (
     <div>
-      {lock && <div className="mb-3"><LockNote text={`Tienda: ${lock}`} /></div>}
       <div className="mb-4 flex flex-wrap gap-1.5">
         <button className={pill(type === 'all')} onClick={() => setType('all')}>Todos</button>
         {CREATURE_TYPES.map((t) => (
@@ -27,7 +25,7 @@ function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {list.map((e) => {
           const color = TYPE_META[e.type].color;
-          const afford = s.resources.gemas >= e.price;
+          const afford = s.resources.oro >= e.price;
           return (
             <div key={e.id} className="card anim-fade p-3 text-center" style={{ ['--accent' as string]: color }}>
               <div className="flex justify-between"><RarityBadge rarity={e.rarity} /><span className="text-[10px] text-slate-500">Nv. 5</span></div>
@@ -37,8 +35,8 @@ function Shop({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t
               <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-slate-400">
                 <span title="Vida">❤️{e.stats.hp}</span><span title="Ataque">⚔️{e.stats.atk}</span><span title="Defensa">🛡️{e.stats.def}</span><span title="Velocidad">💨{e.stats.spd}</span>
               </div>
-              <button className="btn mt-2 w-full !py-1.5 text-xs" disabled={!!lock || !afford} onClick={() => dispatch({ type: 'buyCreature', catalogId: e.id })}>
-                {lock ? '🔒 Bloqueado' : `Comprar · 💎 ${e.price}`}
+              <button className="btn mt-2 w-full !py-1.5 text-xs" disabled={!afford} onClick={() => dispatch({ type: 'buyCreature', catalogId: e.id })}>
+                Comprar · 🪙 {e.price}
               </button>
             </div>
           );
@@ -55,7 +53,6 @@ function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t:
   const list = CATALOG.filter((e) => type === 'all' || typesOf(e).includes(type));
   const open = CATALOG.find((e) => e.no === openNo) ?? null;
   const have = CATALOG.filter((e) => owned.has(e.name)).length;
-  const lock = lockText(s, 'buyCreatures');
   return (
     <div>
       <p className="mb-3 text-sm text-slate-400">Los Kurimons de Joan y Kurixiva: tienes <b className="text-white">{have}</b> de {CATALOG.length}. Los que aún no tienes salen en gris; pulsa uno para ver su familia y comprarlo.</p>
@@ -102,10 +99,9 @@ function Dex({ type, setType, pill }: { type: CreatureType | 'all'; setType: (t:
                 })}
               </div>
             </div>
-            <button className="btn w-full" disabled={!!lock || s.resources.gemas < open.price} onClick={() => dispatch({ type: 'buyCreature', catalogId: open.id })}>
-              {lock ? '🔒 Tienda bloqueada' : `Comprar · 💎 ${open.price}`}
+            <button className="btn w-full" disabled={s.resources.oro < open.price} onClick={() => dispatch({ type: 'buyCreature', catalogId: open.id })}>
+              Comprar · 🪙 {open.price}
             </button>
-            {lock && <LockNote text={lock} />}
           </div>
         )}
       </Drawer>
@@ -126,7 +122,7 @@ export function Collection() {
 
   return (
     <div>
-      <SectionTitle icon="📖" title="Kuridex" subtitle={tab === 'mine' ? `Tienes ${s.creatures.length} Kurimons. Selecciona uno para ver sus estadísticas, entrenarlo o asignarlo a un gimnasio.` : 'Compra con gemas los Kurimons que quieras y dáselos al gimnasio o al camino que prefieras.'} />
+      <SectionTitle icon="📖" title="Kuridex" subtitle={tab === 'mine' ? `Tienes ${s.creatures.length} Kurimons. Selecciona uno para ver sus estadísticas, entrenarlo o asignarlo a un gimnasio.` : 'Compra con oro los Kurimons que quieras y dáselos al gimnasio o al camino que prefieras.'} />
       <div className="mb-4 flex gap-2">
         <button className={pill(tab === 'dex')} onClick={() => setTab('dex')}>📖 Los 151</button>
         <button className={pill(tab === 'mine')} onClick={() => setTab('mine')}>🐾 Mis Kurimons</button>
@@ -164,10 +160,9 @@ export function Collection() {
           <CreatureDetailBody c={sel} s={s} dispatch={dispatch}>
             {sel.status === 'available' && (
               <>
-                <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} lock={lockText(s, 'creatureTrain')} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
+                <ActionButton label="🏋️ Entrenar" cost={TRAIN_CREATURE_COST} resources={s.resources} onClick={() => dispatch({ type: 'trainCreature', creatureId: sel.id })} />
                 <div>
                   <div className="mb-2 text-sm font-bold text-white">Asignar a un líder</div>
-                  {!isUnlocked(s, 'teamEdit') && <div className="mb-2"><LockNote text={lockText(s, 'teamEdit') ?? ''} /></div>}
                   <div className="space-y-1.5">
                     {s.leaders.map((l) => {
                       const size = teamSizeOf(s, l);
@@ -176,7 +171,7 @@ export function Collection() {
                       return (
                         <button
                           key={l.id}
-                          disabled={full || !isUnlocked(s, 'teamEdit')}
+                          disabled={full}
                           onClick={() => dispatch({ type: 'assign', creatureId: sel.id, leaderId: l.id })}
                           className="flex w-full items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left text-sm enabled:hover:bg-white/10 disabled:opacity-40"
                         >
@@ -190,10 +185,10 @@ export function Collection() {
               </>
             )}
             {sel.status === 'assigned' && (
-              <button className="btn btn-ghost w-full" disabled={!isUnlocked(s, 'teamEdit')} onClick={() => dispatch({ type: 'unassign', creatureId: sel.id })}>↩ Retirar del equipo del líder</button>
+              <button className="btn btn-ghost w-full" disabled={!s.leaders.some((l) => l.id === sel.leaderId && isUnlocked(s, gymKey(l.gymId, 'kurimons')))} onClick={() => dispatch({ type: 'unassign', creatureId: sel.id })}>↩ Retirar del equipo del líder</button>
             )}
             {sel.status === 'guarding' && (
-              <button className="btn btn-ghost w-full" disabled={!isUnlocked(s, 'guardians')} onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
+              <button className="btn btn-ghost w-full" disabled={!isUnlocked(s, 'camino')} onClick={() => dispatch({ type: 'removeGuard', creatureId: sel.id })}>↩ Retirar del camino (tramo {sel.guardSegment})</button>
             )}
             {sel.status === 'training' && <p className="rounded-lg bg-orange-500/10 p-3 text-center text-sm text-orange-300">Entrenando… volverá a estar disponible en unos ciclos.</p>}
           </CreatureDetailBody>

@@ -2,7 +2,7 @@ import { Portrait } from '../components/art';
 import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
 import { ProgressBar } from '../components/ui';
-import { FEATURE_UNLOCKS } from '../domain/constants';
+import { GIVEUPS_PER_GEM, GLOBAL_PERKS, GYM_PERKS } from '../domain/constants';
 import { GYM_STATUS_META, clearsOf, formatDuration, gymDefense, gymDifficulty, gymStatus, leagueLevel, leagueProgress } from '../domain/formulas';
 import { STAGE_NAMES, TYPE_META } from '../domain/constants';
 import type { LogKind } from '../domain/types';
@@ -15,10 +15,8 @@ const LOG_ICON: Record<LogKind, string> = { defensa: '🛡️', derrota: '💥',
 function Progression() {
   const { state: s } = useGame();
   const clears = clearsOf(s);
-  const all = Object.values(FEATURE_UNLOCKS);
-  const steps = Math.max(...all.map((f) => f.clears));
-  const nextAt = clears < steps ? clears + 1 : null;
-  const nextRewards = all.filter((f) => f.clears === nextAt).map((f) => f.label);
+  const total = Object.keys(GYM_PERKS).length * s.gyms.length + Object.keys(GLOBAL_PERKS).length;
+  const open = s.unlocks.length;
   return (
     <section className="card p-5">
       <div className="flex items-baseline justify-between gap-2">
@@ -28,22 +26,14 @@ function Progression() {
           {s.challengers.length < s.aspirantSlots && s.nextArrival > 0 && <> · próximo aspirante en <b className="text-amber-300">{formatDuration(s.nextArrival)}</b></>}
         </span>
       </div>
-      <div className="mt-3 flex gap-1.5" aria-label={`Hito ${Math.min(clears, steps)} de ${steps}`}>
-        {Array.from({ length: steps }, (_, i) => (
-          <div key={i} className={`h-2.5 flex-1 rounded-full ${i < clears ? 'bg-gradient-to-r from-violet-500 to-cyan-400' : 'bg-white/10'}`} />
-        ))}
-      </div>
-      {nextAt ? (
-        <div className="mt-4">
-          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{clears === 0 ? 'Cuando te superen por primera vez' : 'La próxima vez que te superen'}</div>
-          <ul className="mt-1.5 grid gap-1 text-sm text-slate-200 sm:grid-cols-2">
-            {nextRewards.map((label) => <li key={label}>✨ {label}</li>)}
-          </ul>
-        </div>
-      ) : (
-        <p className="mt-4 text-sm text-emerald-300">✨ Ya tienes todas las mejoras abiertas.</p>
-      )}
-      {clears === 0 && <p className="mt-3 text-xs text-slate-400">Ahora mismo un aspirante está recorriendo tu Liga. Síguelo en el Mapa.</p>}
+      <div className="mt-3"><ProgressBar value={open} max={total} color="#67e8f9" height={8} label={`Posibilidades abiertas: ${open} de ${total}`} /></div>
+      <p className="mt-2 text-sm text-slate-300">
+        {s.resources.gemas > 0
+          ? <>Tienes <b className="text-cyan-300">💎 {s.resources.gemas}</b>: entra en un gimnasio y elige qué abrir.</>
+          : clears === 0
+            ? 'Un aspirante está recorriendo tu Liga. Cuando te supere recibirás oro y tu primera gema.'
+            : `El oro sirve para mejorar. Ganas gemas cuando te superan (más cuanto más tarden) y una cada 4 aspirantes que se rindan: llevas ${s.totals.challengersDefeated % GIVEUPS_PER_GEM} de ${GIVEUPS_PER_GEM}.`}
+      </p>
     </section>
   );
 }

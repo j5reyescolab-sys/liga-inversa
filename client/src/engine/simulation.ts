@@ -1,5 +1,5 @@
 // Simulación de la Liga: aspirantes NPC que avanzan, se adaptan y combaten (engine/fighters.ts).
-import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, FEATURE_UNLOCKS, STAGE_COUNT, STAGE_NAMES, clearReward, clearsForSlot, giveUpReward, ASPIRANT_SLOT_COSTS } from '../domain/constants';
+import { ADAPT_TICKS, ARRIVAL_DELAY, CROSS_TICKS, STAGE_COUNT, STAGE_NAMES, clearGems, clearGold, clearsForSlot, giveUpGold, GIVEUPS_PER_GEM, ASPIRANT_SLOT_COSTS } from '../domain/constants';
 import {
   challengerLevel,
   currentDefenders,
@@ -31,9 +31,12 @@ function spawnReplacement(s: GameState, rng: Rng) {
 
 function giveUp(s: GameState, ch: Challenger) {
   s.totals.challengersDefeated += 1;
-  const gemas = giveUpReward(ch.maxStage, ch.difficulty);
+  const minutes = (ch.ticksActive * 2) / 60;
+  const oro = giveUpGold(ch.difficulty, minutes);
+  const gemas = s.totals.challengersDefeated % GIVEUPS_PER_GEM === 0 ? 1 : 0;
+  s.resources.oro += oro;
   s.resources.gemas += gemas;
-  pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas. Recibes ${gemas} gemas.`);
+  pushLog(s, 'defensa', `${ch.name} se rinde tras ${ch.defeats} derrotas. Recibes ${oro} de oro${gemas ? ' y 1 gema' : ''}.`);
 }
 
 function rewardDefense(s: GameState, ch: Challenger) {
@@ -147,20 +150,20 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       s.totals.fastestClear = s.totals.fastestClear === null ? ch.ticksActive : Math.min(s.totals.fastestClear, ch.ticksActive);
       s.resources.honor = Math.max(0, s.resources.honor - 15);
       const minutes = (ch.ticksActive * 2) / 60;
-      const gemas = clearReward(minutes, ch.difficulty);
+      const oro = clearGold(minutes, ch.difficulty);
+      const gemas = clearGems(minutes);
+      s.resources.oro += oro;
       s.resources.gemas += gemas;
       const clears = s.totals.leagueBreaches;
       s.pendingReward = {
         challenger: ch.name,
         kind: 'clear',
+        oro,
         gemas,
         ticks: ch.ticksActive,
-        unlocked: [
-          ...Object.values(FEATURE_UNLOCKS).filter((f) => f.clears === clears).map((f) => f.label),
-          ...Object.keys(ASPIRANT_SLOT_COSTS).map(Number).filter((n) => clearsForSlot(n) === clears && n > s.aspirantSlots).map((n) => `Más aspirantes: ${n} a la vez (se compra en Aspirantes)`),
-        ],
+        unlocked: Object.keys(ASPIRANT_SLOT_COSTS).map(Number).filter((n) => clearsForSlot(n) === clears && n > s.aspirantSlots).map((n) => `Más aspirantes: ${n} a la vez (se compra en Aspirantes)`),
       };
-      pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera! Te deja ${gemas} gemas para reforzarla.`);
+      pushLog(s, 'liga', `¡${ch.name} ha superado la Liga entera! Te deja ${oro} de oro y ${gemas} ${gemas === 1 ? 'gema' : 'gemas'}.`);
       return 'removed';
     }
     pushLog(s, ch.stage >= 8 ? 'derrota' : 'avance', `${ch.name} supera ${stageName} y avanza hacia ${STAGE_NAMES[ch.stage]}.`);

@@ -6,7 +6,8 @@ import { BattleReportView } from '../components/BattleReportView';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
 import { WorldMap } from '../components/WorldMap';
 import { Drawer, LockNote, SectionTitle } from '../components/ui';
-import { STAGE_NAMES, TYPE_META } from '../domain/constants';
+import { UnlockCard } from '../components/UnlockCard';
+import { GLOBAL_PERKS, STAGE_NAMES, TYPE_META } from '../domain/constants';
 import { guardPower, isUnlocked, lockText } from '../domain/formulas';
 import { useGame } from '../store/GameProvider';
 import type { Go } from '../store/useRoute';
@@ -53,6 +54,8 @@ export function MapPage({ go }: { go: Go }) {
       <div ref={mapRef} className="card overflow-hidden p-2">
         <WorldMap s={s} onStage={(stage) => go('gimnasios', stage < 8 ? s.gyms[stage].id : undefined)} onSegment={setSeg} selected={selected} onChallenger={(id) => { setSelected(id); setDetail(id); }} />
       </div>
+      <div className="mt-3 max-w-xs"><UnlockCard unlockKey="camino" {...GLOBAL_PERKS.camino} hint="Poner y cambiar los Kurimons de los mini combates" /></div>
+
       <p className="mt-3 text-xs text-slate-500">Pulsa la ficha de un aspirante para localizarlo y su muñequito para ver su equipo. Pulsa un pueblo para entrar en su gimnasio. Los círculos con un Kurimon en mitad del camino son los mini combates. Entre el pueblo 7 y el 8 se cruza el río en barco. Un aspirante se detiene a estudiar al guardián y puede cambiar de equipo si sus tipos no encajan.</p>
 
       <section className="mt-6">
@@ -79,17 +82,17 @@ export function MapPage({ go }: { go: Go }) {
             {guard ? (
               <CreatureDetailBody c={guard} s={s} dispatch={dispatch}>
                 <div className="rounded-lg bg-black/25 p-2 text-center text-xs text-slate-400">Mini combate · poder de guardián <b className="text-amber-300">{guardPower(guard)}</b></div>
-                {isUnlocked(s, 'guardians') ? (
+                {isUnlocked(s, 'camino') ? (
                   <>
                     <button className="btn w-full" onClick={() => setSwapping(true)}>🔁 Cambiar por otro Kurimon</button>
                     <button className="btn btn-ghost w-full" onClick={() => dispatch({ type: 'removeGuard', creatureId: guard.id })}>↩ Retirar del camino</button>
                   </>
                 ) : (
-                  <LockNote text={lockText(s, 'guardians') ?? ''} />
+                  <LockNote text={lockText(s, 'camino') ?? ''} />
                 )}
               </CreatureDetailBody>
-            ) : !isUnlocked(s, 'guardians') ? (
-              <LockNote text={lockText(s, 'guardians') ?? ''} />
+            ) : !isUnlocked(s, 'camino') ? (
+              <LockNote text={lockText(s, 'camino') ?? ''} />
             ) : (
               <CreaturePicker s={s} onPick={(c) => dispatch({ type: 'placeGuard', creatureId: c.id, segment: seg })} />
             )}

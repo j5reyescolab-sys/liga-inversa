@@ -1,5 +1,5 @@
 import { TRAINING_TICKS, TYPE_META } from '../domain/constants';
-import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, isUnlocked, creaturePower, creatureXpToNext, statTrainCost, teamSizeOf } from '../domain/formulas';
+import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, creaturePower, creatureXpToNext, statTrainCost, teamSizeOf } from '../domain/formulas';
 import type { Dispatch } from 'react';
 import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 import { CreatureArt } from './art';
@@ -72,7 +72,7 @@ export function StatGrid({ c, s, dispatch }: { c: Creature; s?: GameState; dispa
     <div className="space-y-2">
       {rows.map(([l, v, col, key]) => {
         const cost = statTrainCost(c, key);
-        const can = !!s && isUnlocked(s, 'creatureStats') && v < MAX_CREATURE_STAT && (cost.gemas ?? 0) <= s.resources.gemas;
+        const can = !!s && v < MAX_CREATURE_STAT && (cost.oro ?? 0) <= s.resources.oro;
         return (
           <div key={l}>
             <div className="mb-0.5 flex items-center justify-between text-xs text-slate-300">
@@ -81,7 +81,7 @@ export function StatGrid({ c, s, dispatch }: { c: Creature; s?: GameState; dispa
                 <b>{v}</b>
                 {dispatch && s && (
                   <button title={`Entrenar +${STAT_TRAIN_GAIN[key]}`} disabled={!can} onClick={() => dispatch({ type: 'trainStat', creatureId: c.id, stat: key })} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold hover:bg-white/20 disabled:opacity-35">
-                    {s && !isUnlocked(s, 'creatureStats') ? '🔒' : `+${STAT_TRAIN_GAIN[key]} · 💎 ${cost.gemas}`}
+                    {`+${STAT_TRAIN_GAIN[key]} · 🪙 ${cost.oro}`}
                   </button>
                 )}
               </span>
