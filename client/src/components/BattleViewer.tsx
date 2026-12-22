@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CreatureArt } from './art';
+import { ATTACK_FX, AttackFx, attackName } from './AttackFx';
+import type { CreatureType } from '../domain/types';
 import { TYPE_META } from '../domain/constants';
 import type { BattleReport, Hit, TeamLine } from '../domain/battle';
 
@@ -45,19 +47,19 @@ function Corner({ m, hp, taken, step, side }: { m: TeamLine; hp: number; taken: 
           <span className="text-[11px] text-slate-400">Nv. {m.level}</span>
         </div>
         <div className="h-3 overflow-hidden rounded-full bg-black/50">
-          <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${hp}%`, background: color }} />
+          <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${hp}%`, background: color, transitionDelay: 'calc(.65s * var(--f))' }} />
         </div>
         <div className="mt-0.5 text-[11px] text-slate-500">{[m.type, m.type2].filter(Boolean).map((t) => `${TYPE_META[t!].icon} ${TYPE_META[t!].label}`).join(' · ')}</div>
       </div>
       <div className="relative">
         {/* La clave cambia en cada choque para repetir la embestida. */}
         <div key={step} className={step >= 0 ? (side === 'left' ? 'anim-lunge-right' : 'anim-lunge-left') : ''}>
-          <div className={hp <= 0 ? 'anim-faint' : ''}>
-            <CreatureArt id={`arena-${m.name}`} type={m.type} name={m.name} size={132} />
+          <div className={hp <= 0 ? 'anim-faint' : ''} style={side === 'right' ? { transform: 'scaleX(-1)' } : undefined}>
+            <CreatureArt id={`arena-${m.name}`} type={m.type} name={m.name} size={150} bare />
           </div>
         </div>
         {taken && (
-          <div key={`d${step}`} className="anim-damage pointer-events-none absolute inset-x-0 top-1 text-center">
+          <div key={`d${step}`} className="anim-damage pointer-events-none absolute inset-x-0 top-1 z-10 text-center">
             {taken.dmg > 0 && <div className="text-3xl font-black text-red-500 [text-shadow:0_2px_0_#000]">−{taken.dmg}</div>}
             {effText(taken) && <div className="mx-auto w-fit whitespace-nowrap rounded-full bg-black/80 px-2 text-[11px] font-bold text-amber-200">{effText(taken)}</div>}
           </div>
@@ -68,6 +70,12 @@ function Corner({ m, hp, taken, step, side }: { m: TeamLine; hp: number; taken: 
   );
 }
 
+/** Tipos que se ven en el ataque: el del golpe y, si el Kurimon tiene dos tipos, también el otro. */
+const attackTypes = (m: TeamLine, h: Hit): CreatureType[] => {
+  const other = [m.type, m.type2].find((t) => t && t !== h.move);
+  return m.type2 && other ? [h.move, other] : [h.move];
+};
+
 function Arena({ r, onClose }: { r: BattleReport; onClose: () => void }) {
   const [step, setStep] = useState(-1);
   const [playing, setPlaying] = useState(true);
@@ -77,7 +85,7 @@ function Arena({ r, onClose }: { r: BattleReport; onClose: () => void }) {
 
   useEffect(() => {
     if (!playing || done) return;
-    const id = setTimeout(() => setStep((x) => x + 1), (step < 0 ? 600 : 1100) / speed);
+    const id = setTimeout(() => setStep((x) => x + 1), (step < 0 ? 600 : 1600) / speed);
     return () => clearTimeout(id);
   }, [playing, done, step, speed]);
 
@@ -111,10 +119,32 @@ function Arena({ r, onClose }: { r: BattleReport; onClose: () => void }) {
         </div>
 
         {r.asp[a] && r.lg[l] && (
-          <div className="flex items-start gap-3 rounded-2xl bg-gradient-to-b from-indigo-950/60 to-emerald-950/50 p-3">
-            <Corner m={r.asp[a]} hp={aHp[a]} taken={round?.lHit ?? null} step={step} side="left" />
-            <div className="self-center text-2xl">💥</div>
-            <Corner m={r.lg[l]} hp={lHp[l]} taken={round?.aHit ?? null} step={step} side="right" />
+          <div
+            className="relative overflow-hidden rounded-2xl p-3"
+            style={{
+              ['--f' as string]: 1 / speed,
+              background: `radial-gradient(ellipse 60% 70% at 12% 75%, ${TYPE_META[r.asp[a].type].color}55, transparent 70%), radial-gradient(ellipse 60% 70% at 88% 75%, ${TYPE_META[r.lg[l].type].color}55, transparent 70%), linear-gradient(180deg, #0e1030 0%, #23215a 60%, #1c3a3a 100%)`,
+            }}
+          >
+            {/* Suelo de la arena */}
+            <div className="absolute bottom-6 left-[6%] h-10 w-[38%] rounded-[50%] blur-[1px]" style={{ background: `${TYPE_META[r.asp[a].type].color}55` }} />
+            <div className="absolute bottom-6 right-[6%] h-10 w-[38%] rounded-[50%] blur-[1px]" style={{ background: `${TYPE_META[r.lg[l].type].color}55` }} />
+            <div className="relative flex items-start justify-between gap-3">
+              <Corner m={r.asp[a]} hp={aHp[a]} taken={round?.lHit ?? null} step={step} side="left" />
+              <Corner m={r.lg[l]} hp={lHp[l]} taken={round?.aHit ?? null} step={step} side="right" />
+            </div>
+            {round && (
+              <div key={`fx${step}`}>
+                <AttackFx types={attackTypes(r.asp[a], round.aHit)} from="left" dodged={round.aHit.dodged} />
+                <AttackFx types={attackTypes(r.lg[l], round.lHit)} from="right" dodged={round.lHit.dodged} />
+              </div>
+            )}
+          </div>
+        )}
+        {round && r.asp[a] && r.lg[l] && (
+          <div className="grid grid-cols-2 gap-3 text-center text-xs font-extrabold">
+            <span style={{ color: ATTACK_FX[round.aHit.move].color }}>¡{attackName(attackTypes(r.asp[a], round.aHit))}!</span>
+            <span style={{ color: ATTACK_FX[round.lHit.move].color }}>¡{attackName(attackTypes(r.lg[l], round.lHit))}!</span>
           </div>
         )}
 

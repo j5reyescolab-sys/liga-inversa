@@ -36,6 +36,7 @@ export function CreatureArt({
   size = 96,
   className = '',
   name,
+  bare = false,
 }: {
   id: string;
   type: CreatureType;
@@ -43,6 +44,8 @@ export function CreatureArt({
   className?: string;
   /** Si es un Kurimon de la Kuridex, se enseña su ilustración. */
   name?: string;
+  /** Sin tarjeta detrás (en la arena de combate). */
+  bare?: boolean;
 }) {
   const kuri = name ? kurimonByName(name) : undefined;
   if (kuri) {
@@ -53,8 +56,15 @@ export function CreatureArt({
         width={size}
         height={size}
         loading="lazy"
-        className={`rounded-xl bg-white object-contain ${className}`}
-        style={{ width: size, height: size, padding: size > 70 ? 4 : 2 }}
+        className={`object-contain ${bare ? '' : 'rounded-xl'} ${className}`}
+        style={{
+          width: size,
+          height: size,
+          padding: size > 70 ? 4 : 2,
+          // Cada Kurimon lleva detrás los colores de sus tipos.
+          background: bare ? undefined : `radial-gradient(circle at 50% 45%, ${TYPE_META[kuri.type].color}cc 0%, ${TYPE_META[kuri.type2 ?? kuri.type].color}66 55%, #1c1f3d 100%)`,
+          filter: bare ? `drop-shadow(0 0 3px rgba(255,255,255,.55)) drop-shadow(0 0 16px ${TYPE_META[kuri.type].color})` : undefined,
+        }}
       />
     );
   }

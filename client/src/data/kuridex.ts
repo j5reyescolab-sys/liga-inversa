@@ -133,4 +133,4 @@ export const CHAINS: number[][] = [
 export const BRANCHED: number[] = [139, 140, 141];
 
 /** Ruta pública de la ilustración de un Kurimon. */
-export const kuriImage = (no: number): string => `${import.meta.env.BASE_URL}kurimons/${String(no).padStart(3, '0')}.jpg`;
+export const kuriImage = (no: number): string => `${import.meta.env.BASE_URL}kurimons/${String(no).padStart(3, '0')}.webp`;

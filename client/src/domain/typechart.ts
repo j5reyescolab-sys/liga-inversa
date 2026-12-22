@@ -31,9 +31,12 @@ export const typesOf = (x: { type: CreatureType; type2?: CreatureType }): Creatu
 export type Types = CreatureType | readonly CreatureType[];
 export const asList = (t: Types): readonly CreatureType[] => (typeof t === 'string' ? [t] : t);
 
-/** Eficacia de un ataque contra uno o dos tipos: se multiplican (x4, x2, x1, x½, x¼ o x0). */
+/** Daño máximo por tipos: aunque los dos tipos del rival sean débiles, nunca pasa de x2. */
+export const MAX_TYPE_MULT = 2;
+
+/** Eficacia de un ataque contra uno o dos tipos: se multiplican (x2, x1, x½, x¼ o x0), con tope en x2. */
 export function typeMult(attack: CreatureType, defend: Types): number {
-  return asList(defend).reduce((acc, d) => acc * (TYPE_CHART[attack][d] ?? 1), 1);
+  return Math.min(MAX_TYPE_MULT, asList(defend).reduce((acc, d) => acc * (TYPE_CHART[attack][d] ?? 1), 1));
 }
 
 /** Un defensor del bando de la Liga: sus tipos y los tipos de sus ataques. */
