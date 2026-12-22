@@ -1,3 +1,4 @@
+import { gymOpen, gymVisitorsNeeded, visitorsOf } from '../domain/gyms';
 import { Portrait } from '../components/art';
 import { Avatar } from '../components/Avatar';
 import { ChallengerTrack } from '../components/ChallengerTrack';
@@ -16,6 +17,7 @@ function Progression() {
   const { state: s } = useGame();
   const clears = clearsOf(s);
   const total = Object.keys(GYM_PERKS).length * s.gyms.length + Object.keys(GLOBAL_PERKS).length;
+  const nextGym = s.gyms.find((g) => !gymOpen(s, g.number));
   const open = s.unlocks.length;
   return (
     <section className="card p-5">
@@ -27,6 +29,7 @@ function Progression() {
         </span>
       </div>
       <div className="mt-3"><ProgressBar value={open} max={total} color="#67e8f9" height={8} label={`Posibilidades abiertas: ${open} de ${total}`} /></div>
+      {nextGym && <p className="mt-2 text-xs text-slate-400">Siguiente: <b className="text-white">Gimnasio {nextGym.number}</b> y su zona al atender {gymVisitorsNeeded(nextGym.number)} aspirantes ({visitorsOf(s)}/{gymVisitorsNeeded(nextGym.number)}).</p>}
       <p className="mt-2 text-sm text-slate-300">
         {s.resources.gemas > 0
           ? <>Tienes <b className="text-cyan-300">💎 {s.resources.gemas}</b>: entra en un gimnasio y elige qué abrir.</>

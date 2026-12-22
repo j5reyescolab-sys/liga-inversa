@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Portrait } from '../components/art';
+import { CreatureArt, Portrait } from '../components/art';
+import { fortDefenses, fortRequiredLevel } from '../domain/forts';
+import { gymOpen, gymVisitorsNeeded, visitorsOf } from '../domain/gyms';
 import { TeamSlots } from '../components/creature';
 import { BattleReportView } from '../components/BattleReportView';
 import { CreatureDetailBody, CreaturePicker } from '../components/CreatureDetail';
@@ -17,7 +19,8 @@ import {
   gymDefense,
   gymDifficulty,
   gymFortifyCost,
-  gymMultiplier,
+  leaderCreatures,
+  creaturePower,
   gymQuality,
   gymStatus,
   isUnlocked,
@@ -57,6 +60,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
           const leader = s.leaders.find((l) => l.id === g.leaderId)!;
           const st = GYM_STATUS_META[gymStatus(s, g)];
           const power = gymDefense(s, g);
+          const isOpen = gymOpen(s, g.number);
           return (
             <div key={g.id} onClick={() => setSelectedId(g.id)} className="card card-hover anim-fade overflow-hidden" style={{ ['--accent' as string]: color }}>
               <div className="relative p-4 pb-3" style={{ background: `linear-gradient(135deg, ${color}33, transparent)` }}>
@@ -64,6 +68,8 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
                 <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color }}>Gimnasio {g.number}</div>
                 <div className="font-display text-lg font-extrabold text-white">{g.name}</div>
                 <div className="mt-1 flex items-center gap-2"><TypeBadge type={g.type} /><LevelChip level={g.level} color={color} /></div>
+                {g.fortification > 0 && <div className="mt-1 text-xs" title={`${g.fortification} combates extra antes del líder`}>{'🧱'.repeat(g.fortification)}</div>}
+                {!isOpen && <div className="mt-1 text-[11px] font-bold text-slate-300">🔒 Se abre al atender {gymVisitorsNeeded(g.number)} aspirantes ({visitorsOf(s)}/{gymVisitorsNeeded(g.number)})</div>}
               </div>
               <div className="space-y-3 p-4 pt-3">
                 <div className="flex items-center gap-2">
@@ -97,11 +103,29 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <Stat icon="⚔️" label="Defensa" value={gymDefense(s, sel)} />
-                <Stat icon="📈" label="Fortif. bonus" value={`x${gymMultiplier(sel).toFixed(2)}`} />
+                <Stat icon="💪" label="Fuerza equipo" value={leaderCreatures(s, leader).reduce((a, c) => a + creaturePower(c), 0)} />
                 <Stat icon="🧱" label="Fortif." value={`${sel.fortification}/${MAX_FORTIFICATION}`} />
                 <Stat icon="🛡️" label="Defensas" value={sel.defensesWon} />
                 <Stat icon="💥" label="Brechas" value={sel.breaches} />
                 <Stat icon="👥" label="Calidad equipo" value={`x${gymQuality(s, sel).toFixed(2)}`} />
+              </div>
+              {!gymOpen(s, sel.number) && (
+                <LockNote text={`Aún no gestionas este gimnasio. Se abre cuando tu Liga haya atendido ${gymVisitorsNeeded(sel.number)} aspirantes (te superen o se rindan): llevas ${visitorsOf(s)}.`} />
+              )}
+              <div className="card p-3">
+                <div className="font-display text-sm font-extrabold text-white">🧱 Lo que debe superar el aspirante</div>
+                <ol className="mt-2 space-y-1.5">
+                  {fortDefenses(sel).map((d) => (
+                    <li key={d.index} className="flex items-center gap-2 rounded-lg bg-black/25 p-2 text-xs">
+                      <b className="w-4 text-slate-500">{d.index}</b>
+                      <span className="flex-1 text-white">{d.name} <span className="text-slate-500">· Nv. {d.level}</span></span>
+                      {d.team.map((e) => <CreatureArt key={e.id} id={e.id} type={e.type} name={e.name} size={32} />)}
+                    </li>
+                  ))}
+                  <li className="flex items-center gap-2 rounded-lg bg-violet-500/15 p-2 text-xs">
+                    <b className="w-4 text-slate-500">{sel.fortification + 1}</b><span className="flex-1 font-bold text-white">👤 {leader.name}, el líder</span>
+                  </li>
+                </ol>
               </div>
               <div className="card p-3">
                 <div className="font-display text-sm font-extrabold text-white">💎 Abrir con gemas</div>
@@ -131,7 +155,7 @@ export function Gyms({ go, openId }: { go: Go; openId: string | null }) {
               })()}
               <div className="grid grid-cols-2 gap-2">
                 <ActionButton label={`Nivel ${sel.level} → ${sel.level + 1}`} cost={gymUpgradeCost(sel)} resources={s.resources} maxed={gymAtMax(sel)} lock={lockText(s, gymKey(sel.id, 'nivel'))} onClick={() => dispatch({ type: 'upgradeGym', gymId: sel.id })} />
-                <ActionButton label="Fortificar" cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} lock={lockText(s, gymKey(sel.id, 'nivel'))} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
+                <ActionButton label={`Fortificar (${sel.fortification}/${MAX_FORTIFICATION})`} cost={gymFortifyCost(sel)} resources={s.resources} maxed={fortAtMax(sel)} lock={lockText(s, gymKey(sel.id, 'nivel')) ?? (!fortAtMax(sel) && sel.level < fortRequiredLevel(sel, sel.fortification + 1) ? `Necesita el gimnasio a nivel ${fortRequiredLevel(sel, sel.fortification + 1)}` : null)} variant="gold" onClick={() => dispatch({ type: 'fortifyGym', gymId: sel.id })} />
               </div>
               <ProgressBar value={sel.level} max={gymMaxLevel(sel.number)} color={color} label={`Nivel ${sel.level}/${gymMaxLevel(sel.number)}`} />
               <div className="card space-y-3 p-3">

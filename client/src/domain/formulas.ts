@@ -1,3 +1,4 @@
+import { fortDefense } from './forts';
 import {
   MAX_FORTIFICATION,
   MAX_CHALLENGER_LEVEL,
@@ -63,9 +64,6 @@ export const leaderDefense = (s: GameState, l: Leader): number =>
       ),
   );
 
-/** Fortificación: +2,5% de defensa por nivel (hasta +12,5%). */
-export const gymMultiplier = (g: Gym): number => 1 + g.fortification * 0.025;
-
 /**
  * Calidad del equipo frente a lo esperable para el nivel del gimnasio: de x0,85 (equipo flojo)
  * a x1,10 (equipo a la altura). El nivel manda; los bichos y el líder afinan.
@@ -79,7 +77,7 @@ export const gymQuality = (s: GameState, g: Gym): number => {
 
 export const gymDefense = (s: GameState, g: Gym): number => {
   if (!s.leaders.some((l) => l.id === g.leaderId)) return 0;
-  return Math.round(levelPower(g.level) * gymMultiplier(g) * gymQuality(s, g));
+  return Math.round(levelPower(g.level) * gymQuality(s, g));
 };
 
 /** Alto Mando y Campeón: equipos muy bien armados (x1,05) sobre la misma curva de niveles. */
@@ -96,7 +94,9 @@ export const eliteMaxLevel = (id: string): number =>
 export const aspirantLevel = (stage: number, difficulty: number): number =>
   Math.min(MAX_CHALLENGER_LEVEL, Math.round(stageLevel(stage) * (0.67 + 0.05 * difficulty)));
 
-export const challengerLevel = (c: Challenger): number => aspirantLevel(Math.min(c.stage, 12), c.difficulty);
+/** Cada derrota enseña: +1 nivel (hasta +4) sobre lo que marca la etapa. */
+export const challengerLevel = (c: Challenger): number =>
+  Math.min(MAX_CHALLENGER_LEVEL, aspirantLevel(Math.min(c.stage, 12), c.difficulty) + Math.min(4, c.defeats));
 
 /** Cada derrota enseña algo: +4% de poder por derrota, hasta +20%. */
 export const challengerPower = (c: Challenger): number =>
@@ -127,10 +127,12 @@ const memberTypes = (m: { name: string; type: CreatureType }): CreatureType[] =>
 };
 
 /** Quién defiende en una etapa: tipo del gimnasio/miembro + criaturas con sus ataques. */
-export function defendersAtStage(s: GameState, stage: number): Defender[] {
+export function defendersAtStage(s: GameState, stage: number, fort?: number): Defender[] {
   if (stage < 8) {
     const gym = s.gyms.find((g) => g.number === stage + 1);
     if (!gym) return [];
+    // Con fortificaciones por delante, lo primero que ve es el equipo del refuerzo.
+    if (fort !== undefined && fort < gym.fortification) return fortDefense(gym, fort + 1).team.map((e) => ({ types: typesOf(e), moves: typesOf(e) }));
     const leader = s.leaders.find((l) => l.id === gym.leaderId);
     const out: Defender[] = [{ types: [gym.type], moves: [gym.type] }];
     if (leader) for (const c of leaderCreatures(s, leader)) out.push({ types: typesOf(c), moves: [...new Set([...c.moves, ...typesOf(c)])] });
@@ -164,7 +166,7 @@ export const guardPower = (c: Creature): number => {
 /** Lo que tiene delante ahora: el guardián del camino o la etapa. */
 export function currentDefenders(s: GameState, ch: Challenger): Defender[] {
   const g = pendingGuard(s, ch);
-  return g ? [{ types: typesOf(g), moves: [...new Set([...g.moves, ...typesOf(g)])] }] : defendersAtStage(s, Math.min(ch.stage, 12));
+  return g ? [{ types: typesOf(g), moves: [...new Set([...g.moves, ...typesOf(g)])] }] : defendersAtStage(s, Math.min(ch.stage, 12), ch.fort ?? 0);
 }
 
 export const obstaclePower = (s: GameState, ch: Challenger): number => {
@@ -197,7 +199,7 @@ export const gymDifficulty = (power: number): number =>
 
 
 export const gymUpgradeCost = (g: Gym): Cost => ({ oro: Math.round(0.4 * g.level * g.level) });
-export const gymFortifyCost = (g: Gym): Cost => ({ oro: 150 * (g.fortification + 1) });
+export const gymFortifyCost = (g: Gym): Cost => ({ oro: [200, 450, 900][g.fortification] ?? 900 });
 export const leaderUpgradeCost = (l: Leader): Cost => ({ oro: Math.round(1.0 * l.level * l.level) });
 export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ oro: 20 + 2 * l.stats[stat] });
 export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 60 * g.level });

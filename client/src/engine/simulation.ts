@@ -10,7 +10,7 @@ import {
 } from '../domain/formulas';
 import type { Challenger, GameState } from '../domain/types';
 import { addCreatureXp, addLeaderXp, tickTraining } from './actions';
-import { createChallenger, growPool, pickTeam, regionTeamSize } from './challengers';
+import { createChallenger, evolveTeam as evolve, growPool, pickTeam, regionTeamSize } from './challengers';
 import { fightGuard, fightStage } from './fighters';
 import { pushLog } from './log';
 import { tickExpedition } from './explore';
@@ -20,6 +20,11 @@ const RECOVER_TICKS = 8;
 /** Paciencia de un aspirante: los más hábiles aguantan más derrotas. */
 const maxDefeats = (ch: Challenger) => 3 + Math.floor(ch.difficulty / 3);
 export type Rng = () => number;
+
+/** Los Kurimons del aspirante evolucionan al alcanzar el nivel. */
+function evolveTeam(s: GameState, ch: Challenger) {
+  for (const [from, to] of evolve(ch, challengerLevel(ch))) pushLog(s, 'avance', `${from} de ${ch.name} evoluciona a ${to}.`);
+}
 
 function spawnReplacement(s: GameState, rng: Rng) {
   // Los aspirantes que llegan son más hábiles con el tiempo (+1 por hora de juego) y con cada 10 superaciones (máx. dificultad 10).
@@ -72,6 +77,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
     if (ch.statusTicks <= 0) {
       const defs = currentDefenders(s, ch);
       ch.team = pickTeam(ch, defs, regionTeamSize(ch.stage), rng);
+      evolveTeam(s, ch);
       ch.status = 'avanzando';
       pushLog(s, 'sistema', `${ch.name} termina de reorganizar su equipo (${ch.team.map((m) => m.name).join(', ')}) para ${pendingGuard(s, ch) ? 'el camino' : STAGE_NAMES[ch.stage]}.`);
     }
@@ -134,8 +140,18 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   if (ch.statusTicks > 0) return 'ok';
 
   const stageName = STAGE_NAMES[ch.stage];
+  const gym = ch.stage < 8 ? s.gyms.find((g) => g.number === ch.stage + 1) : undefined;
+  const fort = ch.fort ?? 0;
+  const inFort = !!gym && fort < gym.fortification;
   if (fightStage(s, ch, rng)) {
-    const gym = ch.stage < 8 ? s.gyms.find((g) => g.number === ch.stage + 1) : undefined;
+    if (gym && inFort) {
+      // Ha pasado un refuerzo: todavía no ha llegado al líder.
+      ch.fort = fort + 1;
+      ch.status = 'avanzando';
+      pushLog(s, 'avance', `${ch.name} rompe la defensa ${fort + 1} de ${gym.name}.`);
+      return 'ok';
+    }
+    ch.fort = 0;
     if (gym) gym.breaches += 1;
     ch.stage += 1;
     ch.maxStage = Math.max(ch.maxStage, ch.stage);
@@ -144,6 +160,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
       // Al cambiar de región ve más bichos y puede sacar un equipo mayor.
       growPool(ch, rng);
       if (ch.team.length < regionTeamSize(ch.stage)) ch.team = pickTeam(ch, defendersAtStage(s, ch.stage), regionTeamSize(ch.stage), rng);
+      evolveTeam(s, ch);
     }
     if (ch.stage >= STAGE_COUNT) {
       s.totals.leagueBreaches += 1;
@@ -171,6 +188,7 @@ function stepChallenger(s: GameState, ch: Challenger, rng: Rng): 'ok' | 'removed
   } else {
     rewardDefense(s, ch);
     ch.defeats += 1;
+    evolveTeam(s, ch);
     pushLog(s, 'defensa', `${stageName} resiste el asalto de ${ch.name}.`);
     if (ch.defeats >= maxDefeats(ch)) {
       giveUp(s, ch);

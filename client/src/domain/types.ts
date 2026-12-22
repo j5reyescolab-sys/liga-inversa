@@ -155,6 +155,8 @@ export interface Challenger {
   scoutSig: string;
   /** Último tramo del camino ya cruzado (igual a `stage` = no hay tramo pendiente). */
   crossed: number;
+  /** Fortificaciones ya superadas del gimnasio que tiene delante. */
+  fort?: number;
 }
 
 export type LogKind = 'defensa' | 'derrota' | 'avance' | 'mejora' | 'liga' | 'sistema';

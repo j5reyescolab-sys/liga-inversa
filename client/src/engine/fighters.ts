@@ -1,3 +1,4 @@
+import { fortDefense } from '../domain/forts';
 // Construye los luchadores de cada bando y resuelve los combates del juego.
 import { bestMatchIndex, runBattle } from '../domain/battle';
 import type { BattleReport, BattleRules, Fighter, TeamLine } from '../domain/battle';
@@ -65,7 +66,7 @@ export function leagueSide(s: GameState, stage: number): Side {
     const g = s.gyms.find((x) => x.number === stage + 1) as Gym;
     const l = s.leaders.find((x) => x.id === g.leaderId) ?? null;
     // La calidad del equipo se nota en los bichos: nivel del gimnasio + fortificación + líder.
-    const boost = (1 + 0.025 * g.fortification) * (1 + (l ? leaderBoost(l) : 0));
+    const boost = 1 + (l ? leaderBoost(l) : 0);
     const fighters = l ? leaderCreatures(s, l).map((c) => creatureFighter(c, g.level, boost)) : [];
     return { fighters, rules: leaderRules(l), kind: 'gym', place: g.name };
   }
@@ -89,7 +90,7 @@ export function leagueSide(s: GameState, stage: number): Side {
 
 export function aspirantFighters(ch: Challenger): Fighter[] {
   const lvl = challengerLevel(ch);
-  const q = ch.skill * (1 + Math.min(0.2, 0.04 * ch.defeats)) * (ch.fated ? 1.6 : 1);
+  const q = ch.skill * (1 + Math.min(0.2, 0.02 * ch.defeats)) * (ch.fated ? 1.6 : 1);
   return ch.team.map((m) => {
     const entry = catalogById(m.speciesId);
     const st = entry?.stats ?? speciesStats(m.name, m.type, 'comun');
@@ -127,7 +128,7 @@ function store(s: GameState, r: BattleReport) {
 
 /** Combate completo de un aspirante contra una etapa. Guarda el informe y devuelve si ganó el aspirante. */
 export function fightStage(s: GameState, ch: Challenger, rng: () => number): boolean {
-  const side = leagueSide(s, ch.stage);
+  const side = obstacleSide(s, ch);
   const lg = side.fighters;
   if (lg.length === 0) return true;
   const asp = lineup(ch, lg, ch.stage);
@@ -150,6 +151,17 @@ export function fightStage(s: GameState, ch: Challenger, rng: () => number): boo
     log: res.log,
   });
   return winner === 'asp';
+}
+
+/** Lo que tiene que ganar ahora en un gimnasio fortificado, o el líder si ya no quedan refuerzos. */
+function obstacleSide(s: GameState, ch: Challenger): Side {
+  const stage = Math.min(ch.stage, 12);
+  const g = stage < 8 ? s.gyms.find((x) => x.number === stage + 1) : undefined;
+  const fort = ch.fort ?? 0;
+  if (!g || fort >= g.fortification) return leagueSide(s, stage);
+  const d = fortDefense(g, fort + 1);
+  const fighters = d.team.map((e) => build(e.name, typesOf(e), [], d.level, e.stats, e.stats, 1));
+  return { fighters, rules: leaderRules(null), kind: 'gym', place: `${g.name} · ${d.name}` };
 }
 
 /** Mini combate en el camino: el aspirante saca a su mejor bicho contra el guardián. */
@@ -188,7 +200,7 @@ export function estimateWinChance(s: GameState, ch: Challenger, runs = 20): numb
     return seed / 4294967296;
   };
   let wins = 0;
-  const side = leagueSide(s, Math.min(ch.stage, 12));
+  const side = obstacleSide(s, ch);
   if (side.fighters.length === 0) return 1;
   for (let i = 0; i < runs; i++) {
     const lg = side.fighters.map((f) => ({ ...f }));

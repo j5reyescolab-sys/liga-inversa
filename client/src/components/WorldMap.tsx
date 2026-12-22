@@ -216,6 +216,9 @@ export function WorldMap({ s, onStage, onSegment, selected, onChallenger }: { s:
               <rect x={x - 10} y={y - 8} width="20" height="24" rx="8" fill="#2b2f45" />
               <circle cx={x} cy={y - 43} r="12" fill="#fff" stroke="#2b2f45" strokeWidth="2" />
               <text x={x} y={y - 38} textAnchor="middle" fontSize="14">{TYPE_META[g.type].icon}</text>
+              {Array.from({ length: g.fortification }, (_, w) => (
+                <g key={w} transform={`translate(${x - 58 - w * 13} ${y + 2})`}><rect width="11" height="18" fill="#a8896a" stroke="#3b2817" strokeWidth="1.5" /><path d="M0 0 v-5 h4 v5 M7 0 v-5 h4 v5" fill="#a8896a" stroke="#3b2817" strokeWidth="1.5" /></g>
+              ))}
               <Sign x={x} y={y + 26} title={g.name} sub={`Gimnasio ${g.number} · Nv. ${g.level}`} color={color} />
             </g>
           );

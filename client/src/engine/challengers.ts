@@ -79,3 +79,21 @@ export function createChallenger(state: GameState, rng: () => number, difficulty
   ch.team = pickTeam(ch, [], 3, rng);
   return ch;
 }
+
+const EVOLVE_AT = [0, 24, 42, 58];
+
+/** Evoluciona a quien tenga nivel para ello. Devuelve los cambios (de, a). */
+export function evolveTeam(ch: Challenger, level: number): [string, string][] {
+  const changes: [string, string][] = [];
+  ch.team = ch.team.map((m) => {
+    const e = catalogById(m.speciesId);
+    if (!e) return m;
+    const nextNo = e.family.find((no) => CATALOG.find((x) => x.no === no)!.stage === e.stage + 1);
+    const next = CATALOG.find((x) => x.no === nextNo);
+    if (!next || level < EVOLVE_AT[next.stage] || next.rarity === 'legendaria' || ch.team.some((o) => o.speciesId === next.id)) return m;
+    changes.push([e.name, next.name]);
+    ch.pool = ch.pool.includes(next.id) ? ch.pool : [...ch.pool, next.id];
+    return toMember(next, m.level);
+  });
+  return changes;
+}

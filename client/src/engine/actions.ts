@@ -1,3 +1,5 @@
+import { fortRequiredLevel } from '../domain/forts';
+import { gymIdOpen, gymOpen } from '../domain/gyms';
 // Mutadores de reglas de negocio. Operan sobre una COPIA del estado (ver reducer).
 // Devuelven false si la acción no es válida; el reducer descarta entonces la copia.
 import { ASPIRANT_SLOT_COSTS, clearsForSlot, gymKey, unlockGems, GLOBAL_PERKS, GYM_PERKS, MAX_MOVES, MAX_TEAM_SIZE, SPEED_COSTS, TRAINING_TICKS, TRAINING_XP } from '../domain/constants';
@@ -45,7 +47,7 @@ const pay = (s: GameState, cost: Cost) => {
 export function assignCreature(s: GameState, creatureId: string, leaderId: string): boolean {
   const cr = s.creatures.find((c) => c.id === creatureId);
   const ld = s.leaders.find((l) => l.id === leaderId);
-  if (!cr || !ld || cr.status !== 'available' || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
+  if (!cr || !ld || !gymIdOpen(s, ld.gymId) || cr.status !== 'available' || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
   ld.creatureIds.push(cr.id);
   cr.status = 'assigned';
   cr.leaderId = ld.id;
@@ -79,12 +81,12 @@ export function upgradeGym(s: GameState, gymId: string): boolean {
 export function fortifyGym(s: GameState, gymId: string): boolean {
   if (locked(s, gymKey(gymId, 'nivel'))) return false;
   const g = s.gyms.find((x) => x.id === gymId);
-  if (!g || fortAtMax(g)) return false;
+  if (!g || fortAtMax(g) || g.level < fortRequiredLevel(g, g.fortification + 1)) return false;
   const cost = gymFortifyCost(g);
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
   g.fortification += 1;
-  pushLog(s, 'mejora', `${g.name} refuerza sus defensas (fortificación ${g.fortification}).`);
+  pushLog(s, 'mejora', `${g.name} levanta la fortificación ${g.fortification}: un combate más antes del líder.`);
   return true;
 }
 
@@ -185,7 +187,7 @@ export function changeGymType(s: GameState, gymId: string, newType: CreatureType
 /** Estrategia: un hueco más en el equipo defensivo ("una criatura extra"). */
 export function expandGymTeam(s: GameState, gymId: string): boolean {
   const g = s.gyms.find((x) => x.id === gymId);
-  if (!g || g.teamSize >= MAX_TEAM_SIZE) return false;
+  if (!g || !gymOpen(s, g.number) || g.teamSize >= MAX_TEAM_SIZE) return false;
   const cost = teamExpandCost(g);
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
@@ -335,7 +337,7 @@ export function changeEliteType(s: GameState, id: string, newType: CreatureType)
 /** Compra un bicho y lo coloca directamente en un hueco libre del equipo de un líder. */
 export function buyAndAssign(s: GameState, catalogId: string, leaderId: string): boolean {
   const ld = s.leaders.find((l) => l.id === leaderId);
-  if (!ld || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
+  if (!ld || !gymIdOpen(s, ld.gymId) || ld.creatureIds.length >= teamSizeOf(s, ld)) return false;
   if (!buyCreature(s, catalogId)) return false;
   const bought = s.creatures[s.creatures.length - 1];
   ld.creatureIds.push(bought.id);
@@ -370,6 +372,8 @@ export function buyAspirantSlot(s: GameState): boolean {
 /** Gasta gemas para abrir una posibilidad nueva, para siempre. */
 export function unlock(s: GameState, key: string): boolean {
   const gems = unlockGems(key);
+  const [id] = key.split(':');
+  if (id.startsWith('gym-') && !gymIdOpen(s, id)) return false;
   if (!gems || isUnlocked(s, key) || !canAfford(s.resources, { gemas: gems })) return false;
   pay(s, { gemas: gems });
   s.unlocks.push(key);

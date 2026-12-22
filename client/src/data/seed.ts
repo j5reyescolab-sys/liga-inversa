@@ -75,7 +75,8 @@ const leaderSeeds: LeaderSeed[] = [
 ];
 
 const gymLevels = [10, 12, 15, 17, 20, 22, 25, 27];
-const gymForts = [0, 1, 1, 1, 2, 2, 2, 3];
+// Se empieza sin fortificar: cada refuerzo lo construyes tú.
+const gymForts = [0, 0, 0, 0, 0, 0, 0, 0];
 
 const leaders: Leader[] = leaderSeeds.map((s, i) => ({
   id: `ld-${i + 1}`,

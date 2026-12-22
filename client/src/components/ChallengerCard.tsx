@@ -80,7 +80,7 @@ export function ChallengerCard({ c, s }: { c: Challenger; s: GameState }) {
         {chance === null ? (
           <div className="rounded-lg bg-black/25 px-3 py-1.5 text-xs text-slate-400">Tiene delante un mini combate de ruta contra {guard?.name}.</div>
         ) : (
-          <ProgressBar value={chance} max={1} color={chance > 0.5 ? '#f87171' : '#4ade80'} height={6} label={<><span>Probabilidad de superar {STAGE_NAMES[Math.min(c.stage, 12)]}</span><b>{Math.round(chance * 100)}%</b></>} />
+          <ProgressBar value={chance} max={1} color={chance > 0.5 ? '#f87171' : '#4ade80'} height={6} label={<><span>Probabilidad de ganar su próximo combate ({STAGE_NAMES[Math.min(c.stage, 12)]})</span><b>{Math.round(chance * 100)}%</b></>} />
         )}
       </div>
     </div>

@@ -4,7 +4,8 @@ export const TICK_MS = 2000;
 export const MAX_OFFLINE_TICKS = 1800; // 1 h de progreso offline
 /** Nivel máximo de un gimnasio: 20 el primero, 55 el octavo (de 5 en 5). */
 export const gymMaxLevel = (number: number): number => 15 + 5 * number;
-export const MAX_FORTIFICATION = 5;
+/** Cada nivel de fortificación añade un combate antes del líder. */
+export const MAX_FORTIFICATION = 3;
 export const MAX_LEADER_LEVEL = 50;
 export const MAX_LEADER_STAT = 99;
 export const TEAM_SIZE = 3; // huecos base de un gimnasio
@@ -96,8 +97,8 @@ export const clearGold = (minutes: number, difficulty: number): number =>
   Math.round((300 + 60 * minutes) * (0.6 + 0.2 * difficulty));
 export const giveUpGold = (difficulty: number, minutes: number): number =>
   Math.round((100 + 20 * minutes) * (0.6 + 0.2 * difficulty));
-/** Gemas: pocas. 1 si te superan en menos de 11 minutos, y 1 más por cada 2 minutos extra (máx. 5). */
-export const clearGems = (minutes: number): number => Math.max(1, Math.min(5, 1 + Math.floor((minutes - 9) / 2)));
+/** Gemas: pocas. 1 si te superan en menos de 13 minutos, y 1 más por cada 4 minutos extra (máx. 5). */
+export const clearGems = (minutes: number): number => Math.max(1, Math.min(5, 1 + Math.floor((minutes - 9) / 4)));
 /** Y 1 gema por cada tantos aspirantes que se rinden: así una Liga más dura da más, no menos. */
 export const GIVEUPS_PER_GEM = 4;
 
