@@ -31,6 +31,9 @@ export interface Stats {
   atk: number;
   def: number;
   spd: number;
+  /** Ataque y defensa especiales. */
+  sat: number;
+  sdf: number;
 }
 
 export type CreatureStatus = 'available' | 'training' | 'assigned' | 'guarding';
@@ -44,7 +47,10 @@ export interface Creature {
   rarity: Rarity;
   level: number;
   xp: number;
+  /** Estadísticas actuales (las base son las de su especie). */
   stats: Stats;
+  /** Veces que se ha entrenado cada estadística. */
+  training?: Partial<Record<keyof Stats, number>>;
   status: CreatureStatus;
   leaderId: string | null;
   trainingTicksLeft: number;

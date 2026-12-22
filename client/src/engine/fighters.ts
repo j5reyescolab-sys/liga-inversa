@@ -3,6 +3,7 @@ import { bestMatchIndex, runBattle } from '../domain/battle';
 import type { BattleReport, BattleRules, Fighter, TeamLine } from '../domain/battle';
 import { stageLevel, STAGE_NAMES } from '../domain/constants';
 import { catalogById, kurimonByName, speciesStats } from '../data/catalog';
+import { ROLES, roleOf } from '../data/roles';
 import { ratioVs, typesOf } from '../domain/typechart';
 import {
   challengerLevel,
@@ -16,12 +17,15 @@ import type { Challenger, Creature, CreatureType, GameState, Gym, Leader, Stats 
 
 /** Estadística de referencia según nivel: el nivel manda sobre todo lo demás. */
 const scale = (level: number) => 10 + 1.6 * level;
-const sum = (s: Stats) => s.hp + s.atk + s.def + s.spd;
+const sum = (s: Stats) => s.hp + s.atk + s.def + s.spd + s.sat + s.sdf;
 
-function build(name: string, types: CreatureType[], moves: CreatureType[], level: number, stats: Stats, baseSum: number, q: number): Fighter {
-  const k = (scale(level) * 4 * q) / baseSum;
-  const maxHp = Math.round(2.5 * stats.hp * k + 2 * level);
-  return { name, types, moves: [...new Set([...types, ...moves])], level, hp: maxHp, maxHp, atk: stats.atk * k, def: stats.def * k, spd: stats.spd * k };
+function build(name: string, types: CreatureType[], moves: CreatureType[], level: number, stats: Stats, base: Stats, q: number): Fighter {
+  // La media de las seis estadísticas la marca el nivel; el reparto, la especie y el entrenamiento.
+  const k = (scale(level) * 6 * q) / sum(base);
+  const role = ROLES[roleOf(kurimonByName(name)?.no ?? 0, base)];
+  const v = (key: keyof Stats) => stats[key] * (role.mods[key] ?? 1);
+  const maxHp = Math.round(2.5 * v('hp') * k + 2 * level);
+  return { name, types, moves: [...new Set([...types, ...moves])], level, hp: maxHp, maxHp, atk: v('atk') * k, def: v('def') * k, spd: v('spd') * k, sat: v('sat') * k, sdf: v('sdf') * k, superBonus: role.superBonus };
 }
 
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -38,7 +42,7 @@ const line = (f: Fighter): TeamLine => ({ name: f.name, type: f.types[0], type2:
 // ---- Liga ------------------------------------------------------------------------
 
 function creatureFighter(c: Creature, level: number, q: number): Fighter {
-  return build(c.name, typesOf(c), c.moves, level, c.stats, sum(speciesStats(c.name, c.type, c.rarity)), q);
+  return build(c.name, typesOf(c), c.moves, level, c.stats, speciesStats(c.name, c.type, c.rarity), q);
 }
 
 const leaderRules = (l: Leader | null): BattleRules => ({
@@ -70,13 +74,13 @@ export function leagueSide(s: GameState, stage: number): Side {
     const e = s.elite[stage - 8];
     const fighters = e.team.map((m, i) => {
       const st = speciesStats(m.name, m.type, 'epica');
-      return build(m.name, eliteTypes(m), [], e.level - i, st, sum(st), 1.15);
+      return build(m.name, eliteTypes(m), [], e.level - i, st, st, 1.15);
     });
     return { fighters, rules: base, kind: 'elite', place: `Alto Mando · ${e.name}` };
   }
   const fighters = s.champion.team.map((m, i) => {
     const st = speciesStats(m.name, m.type, 'epica');
-    return build(m.name, eliteTypes(m), [], s.champion.level - (i > 0 ? 1 : 0), st, sum(st), 1.15);
+    return build(m.name, eliteTypes(m), [], s.champion.level - (i > 0 ? 1 : 0), st, st, 1.15);
   });
   return { fighters, rules: base, kind: 'champion', place: `Campeón · ${s.player.name}` };
 }
@@ -89,7 +93,7 @@ export function aspirantFighters(ch: Challenger): Fighter[] {
   return ch.team.map((m) => {
     const entry = catalogById(m.speciesId);
     const st = entry?.stats ?? speciesStats(m.name, m.type, 'comun');
-    return build(m.name, typesOf(m), [], lvl, st, sum(st), q);
+    return build(m.name, typesOf(m), [], lvl, st, st, q);
   });
 }
 

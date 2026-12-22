@@ -15,6 +15,10 @@ export interface Fighter {
   atk: number;
   def: number;
   spd: number;
+  sat: number;
+  sdf: number;
+  /** Extra de sus golpes súper eficaces (función "especialista"). */
+  superBonus?: number;
 }
 
 /** Un golpe: con qué tipo, lo eficaz que ha sido y el daño (0 si el rival lo esquiva o es inmune). */
@@ -75,12 +79,18 @@ export const hpPercent = (f: Fighter): number => (f.hp <= 0 ? 0 : Math.max(1, Ma
 
 const MAX_LOG = 80;
 
-/** El mejor ataque de `a` contra `d`: el de mayor eficacia (a igualdad, el de su propio tipo). */
+/** Los ataques de estos tipos usan ataque y defensa especiales; el resto, los físicos. */
+export const SPECIAL_TYPES: CreatureType[] = ['fuego', 'agua', 'planta', 'electrico', 'hielo', 'psiquico', 'dragon', 'siniestro', 'hada'];
+const power = (a: Fighter, d: Fighter, m: CreatureType): number =>
+  SPECIAL_TYPES.includes(m) ? a.sat / Math.max(1, d.sdf) : a.atk / Math.max(1, d.def);
+
+/** El mejor ataque de `a` contra `d`: el que más daño promete (a igualdad, el de su propio tipo). */
 function bestMove(a: Fighter, d: Fighter): { type: CreatureType; eff: number } {
-  let best = { type: a.moves[0], eff: -1 };
+  let best = { type: a.moves[0], eff: 0, score: -1 };
   for (const m of a.moves) {
     const eff = typeMult(m, d.types);
-    if (eff > best.eff || (eff === best.eff && a.types.includes(m))) best = { type: m, eff };
+    const score = eff * power(a, d, m) * (a.types.includes(m) ? 1.2 : 1);
+    if (score > best.score) best = { type: m, eff, score };
   }
   return best;
 }
@@ -107,12 +117,13 @@ function hit(a: Fighter, d: Fighter, side: Side, rules: BattleRules, rng: () => 
   const move = bestMove(a, d);
   let eff = move.eff;
   // Resistencia del líder: aguanta mejor los golpes súper eficaces.
+  if (eff > 1) eff *= a.superBonus ?? 1;
   if (side === 'asp' && eff > 1) eff = 1 + (eff - 1) * (1 - rules.lgResist);
   let stab = a.types.includes(move.type) ? 1.2 : 1;
   if (side === 'lg' && rules.lgSpecialty.type && a.types.includes(rules.lgSpecialty.type) && a.types.includes(move.type)) stab += rules.lgSpecialty.bonus;
   // La velocidad sirve para esquivar: cuanto más rápido es el rival que el atacante, más probable (máx. 20%).
   const dodged = rng() < Math.max(0, Math.min(0.2, ((d.spd - a.spd) / d.spd) * 0.5));
-  const base = (0.4 * a.level + 2) * 60 * (a.atk / Math.max(1, d.def)) / 50 + 2;
+  const base = (0.4 * a.level + 2) * 60 * power(a, d, move.type) / 50 + 2;
   const dmg = dodged || eff === 0 ? 0 : Math.max(1, Math.round(base * stab * eff * (0.85 + rng() * 0.15)));
   return { move: move.type, eff: move.eff, dmg, dodged };
 }

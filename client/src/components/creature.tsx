@@ -1,8 +1,10 @@
 import { TRAINING_TICKS, TYPE_META } from '../domain/constants';
-import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, creaturePower, creatureXpToNext, statTrainCost, teamSizeOf } from '../domain/formulas';
+import { MAX_CREATURE_STAT, STAT_TRAIN_GAIN, canTrainStat, trainLimit, trainTotalLimit, trainedTotal, creaturePower, creatureXpToNext, statTrainCost, teamSizeOf } from '../domain/formulas';
 import type { Dispatch } from 'react';
 import type { Creature, GameAction, GameState, Leader } from '../domain/types';
 import { CreatureArt } from './art';
+import { speciesStats } from '../data/catalog';
+import { ROLES, roleOf } from '../data/roles';
 import { LevelChip, ProgressBar, RarityBadge, TypeBadges } from './ui';
 
 export const STATUS_META = {
@@ -62,26 +64,42 @@ export function CreatureCard({
 }
 
 export function StatGrid({ c, s, dispatch }: { c: Creature; s?: GameState; dispatch?: Dispatch<GameAction> }) {
-  const rows: [string, number, string, keyof Creature['stats']][] = [
-    ['❤️ Vida', c.stats.hp, '#f87171', 'hp'],
-    ['⚔️ Ataque', c.stats.atk, '#fb923c', 'atk'],
-    ['🛡️ Defensa', c.stats.def, '#60a5fa', 'def'],
-    ['💨 Velocidad', c.stats.spd, '#4ade80', 'spd'],
+  const base = speciesStats(c.name, c.type, c.rarity);
+  const role = ROLES[roleOf(c.kuri ?? 0, base)];
+  const rows: [string, string, keyof Creature['stats']][] = [
+    ['❤️ PS', '#f87171', 'hp'],
+    ['⚔️ Ataque', '#fb923c', 'atk'],
+    ['🛡️ Defensa', '#60a5fa', 'def'],
+    ['🔮 Ataque esp.', '#f472b6', 'sat'],
+    ['🌀 Defensa esp.', '#a78bfa', 'sdf'],
+    ['💨 Velocidad', '#4ade80', 'spd'],
   ];
   return (
     <div className="space-y-2">
-      {rows.map(([l, v, col, key]) => {
+      <div className="rounded-lg bg-black/25 px-3 py-2 text-xs text-slate-300">
+        <b className="text-white">{role.icon} {role.label}</b> · {role.effect}
+      </div>
+      {dispatch && s && (
+        <div className="flex justify-between text-[11px] text-slate-400">
+          <span>Entrenamiento: <b className="text-white">{trainedTotal(c)}/{trainTotalLimit(c)}</b></span>
+          <span>Máx. {trainLimit(c)} por estadística (sube con el nivel)</span>
+        </div>
+      )}
+      {rows.map(([l, col, key]) => {
         const cost = statTrainCost(c, key);
-        const can = !!s && v < MAX_CREATURE_STAT && (cost.oro ?? 0) <= s.resources.oro;
+        const times = c.training?.[key] ?? 0;
+        const full = !canTrainStat(c, key);
+        const v = c.stats[key];
         return (
-          <div key={l}>
+          <div key={key}>
             <div className="mb-0.5 flex items-center justify-between text-xs text-slate-300">
               <span>{l}</span>
               <span className="flex items-center gap-2">
+                <span title="Estadística base de la especie" className="text-[10px] text-slate-500">base {base[key]}</span>
                 <b>{v}</b>
                 {dispatch && s && (
-                  <button title={`Entrenar +${STAT_TRAIN_GAIN[key]}`} disabled={!can} onClick={() => dispatch({ type: 'trainStat', creatureId: c.id, stat: key })} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold hover:bg-white/20 disabled:opacity-35">
-                    {`+${STAT_TRAIN_GAIN[key]} · 🪙 ${cost.oro}`}
+                  <button title={`Entrenar +${STAT_TRAIN_GAIN[key]}`} disabled={full || (cost.oro ?? 0) > s.resources.oro} onClick={() => dispatch({ type: 'trainStat', creatureId: c.id, stat: key })} className="min-w-[5.5rem] rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold hover:bg-white/20 disabled:opacity-35">
+                    {full ? `tope (${times})` : `+${STAT_TRAIN_GAIN[key]} · 🪙 ${cost.oro}`}
                   </button>
                 )}
               </span>
@@ -97,7 +115,6 @@ export function StatGrid({ c, s, dispatch }: { c: Creature; s?: GameState; dispa
   );
 }
 
-/** Slots del equipo defensivo de un líder (3 huecos). */
 export function TeamSlots({
   s,
   leader,

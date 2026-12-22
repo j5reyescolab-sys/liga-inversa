@@ -24,7 +24,7 @@ import {
   leaderXpToNext,
   statAtMax,
 } from '../domain/formulas';
-import { eliteTypeChangeCost, eliteUpgradeCost, MAX_CREATURE_STAT, STAT_TRAIN_GAIN, statTrainCost } from '../domain/formulas';
+import { eliteTypeChangeCost, eliteUpgradeCost, canTrainStat, MAX_CREATURE_STAT, STAT_TRAIN_GAIN, statTrainCost } from '../domain/formulas';
 import type { AvatarConfig } from '../domain/avatar';
 import type { Cost, Creature, CreatureType, GameState, Leader, LeaderStatKey, Stats } from '../domain/types';
 import { pushLog } from './log';
@@ -110,6 +110,8 @@ export function addCreatureXp(cr: Creature, amount: number): boolean {
     cr.stats.atk += Math.ceil(cr.stats.atk * 0.05);
     cr.stats.def += Math.ceil(cr.stats.def * 0.05);
     cr.stats.spd += Math.ceil(cr.stats.spd * 0.05);
+    cr.stats.sat += Math.ceil(cr.stats.sat * 0.05);
+    cr.stats.sdf += Math.ceil(cr.stats.sdf * 0.05);
     leveled = true;
   }
   return leveled;
@@ -265,11 +267,12 @@ export function swapCreature(s: GameState, outId: string, inId: string): boolean
 /** Entrena una estadística concreta de una criatura pagando esencia. */
 export function trainStat(s: GameState, creatureId: string, stat: keyof Stats): boolean {
   const c = s.creatures.find((x) => x.id === creatureId);
-  if (!c || c.stats[stat] >= MAX_CREATURE_STAT) return false;
+  if (!c || !canTrainStat(c, stat)) return false;
   const cost = statTrainCost(c, stat);
   if (!canAfford(s.resources, cost)) return false;
   pay(s, cost);
   c.stats[stat] = Math.min(MAX_CREATURE_STAT, c.stats[stat] + STAT_TRAIN_GAIN[stat]);
+  c.training = { ...c.training, [stat]: (c.training?.[stat] ?? 0) + 1 };
   return true;
 }
 

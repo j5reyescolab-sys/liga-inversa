@@ -1,7 +1,7 @@
 import type { Creature, CreatureType, Rarity, Stats } from '../domain/types';
 import { BRANCHED, CHAINS, KURIDEX } from './kuridex';
 
-/** Bichos que se pueden comprar con gemas. Cada compra crea un ejemplar nuevo. */
+/** Las 151 especies (datos base). Cada compra crea un ejemplar nuevo. */
 export interface CatalogEntry {
   id: string;
   /** Número en la Kuridex (001-100). */
@@ -21,17 +21,17 @@ export interface CatalogEntry {
 export const PRICE: Record<Rarity, number> = { comun: 120, rara: 350, epica: 800, legendaria: 1800 };
 
 const BASE: Record<Rarity, Stats> = {
-  comun: { hp: 56, atk: 40, def: 40, spd: 38 },
-  rara: { hp: 68, atk: 50, def: 48, spd: 44 },
-  epica: { hp: 70, atk: 60, def: 48, spd: 54 },
-  legendaria: { hp: 80, atk: 72, def: 54, spd: 52 },
+  comun: { hp: 56, atk: 40, def: 40, spd: 38, sat: 40, sdf: 40 },
+  rara: { hp: 68, atk: 50, def: 48, spd: 44, sat: 50, sdf: 48 },
+  epica: { hp: 70, atk: 60, def: 48, spd: 54, sat: 58, sdf: 48 },
+  legendaria: { hp: 80, atk: 72, def: 54, spd: 52, sat: 70, sdf: 54 },
 };
 
 const FLAVOR: Record<CreatureType, Partial<Stats>> = {
-  fuego: { atk: 6 }, agua: { hp: 6 }, planta: { def: 4 }, electrico: { spd: 8 }, roca: { def: 10, spd: -8 },
-  fantasma: { atk: 4, spd: 4 }, hielo: { def: 4 }, volador: { spd: 10 }, tierra: { hp: 6, def: 4 }, normal: { hp: 4 },
-  psiquico: { atk: 6 }, lucha: { atk: 8 }, hada: { def: 4, spd: 4 }, dragon: { atk: 6, hp: 4 }, bicho: { spd: 6 },
-  veneno: { atk: 4 }, siniestro: { atk: 6 }, acero: { def: 10, spd: -6 }, 
+  fuego: { sat: 8, atk: 2 }, agua: { hp: 6, sat: 4 }, planta: { def: 2, sdf: 4 }, electrico: { spd: 8, sat: 4 }, roca: { def: 10, spd: -8, sdf: -2 },
+  fantasma: { sat: 6, spd: 4 }, hielo: { sat: 4, sdf: 4 }, volador: { spd: 10 }, tierra: { hp: 6, def: 4 }, normal: { hp: 4 },
+  psiquico: { sat: 8, sdf: 4 }, lucha: { atk: 8, sat: -4 }, hada: { sdf: 6, spd: 4 }, dragon: { atk: 4, sat: 4, hp: 4 }, bicho: { spd: 6 },
+  veneno: { atk: 4 }, siniestro: { atk: 6 }, acero: { def: 10, spd: -6 },
 };
 
 const familyOf = (no: number): number[] => CHAINS.find((c) => c.includes(no)) ?? [no];

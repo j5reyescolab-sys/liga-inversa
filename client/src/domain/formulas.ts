@@ -27,7 +27,7 @@ import type {
 // ---- Poder -------------------------------------------------------------
 
 export const creaturePower = (c: Creature): number =>
-  Math.round((c.stats.hp / 3 + c.stats.atk + c.stats.def + c.stats.spd / 2) * (1 + c.level * 0.08));
+  Math.round((c.stats.hp / 3 + (c.stats.atk + c.stats.sat) / 2 + (c.stats.def + c.stats.sdf) / 2 + c.stats.spd / 2) * (1 + c.level * 0.08));
 
 export const leaderBasePower = (l: Leader): number =>
   Math.round(l.level * 6 + (l.stats.estrategia + l.stats.resistencia + l.stats.carisma) * 0.75);
@@ -202,9 +202,17 @@ export const leaderUpgradeCost = (l: Leader): Cost => ({ oro: Math.round(1.0 * l
 export const leaderStatCost = (l: Leader, stat: LeaderStatKey): Cost => ({ oro: 20 + 2 * l.stats[stat] });
 export const gymTypeChangeCost = (g: Gym): Cost => ({ oro: 60 * g.level });
 export const teamExpandCost = (g: Gym): Cost => ({ gemas: teamSlotGems(g.teamSize) });
-export const MAX_CREATURE_STAT = 160;
-export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ oro: 30 + Math.floor(c.stats[k] / 2) });
-export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 2, def: 2, spd: 2 };
+export const MAX_CREATURE_STAT = 200;
+export const statTrainCost = (c: Creature, k: keyof Creature['stats']): Cost => ({ oro: 40 + 30 * (c.training?.[k] ?? 0) + Math.floor(c.stats[k] / 4) });
+export const STAT_TRAIN_GAIN: Record<keyof Creature['stats'], number> = { hp: 4, atk: 3, def: 3, spd: 3, sat: 3, sdf: 3 };
+/** Potencial: cuanto más rara la especie y más alto el nivel, más veces se puede entrenar cada estadística. */
+const POTENTIAL: Record<Creature['rarity'], number> = { comun: 2, rara: 3, epica: 4, legendaria: 5 };
+export const trainLimit = (c: Creature): number => POTENTIAL[c.rarity] + Math.floor(c.level / 8);
+/** Entre todas las estadísticas: obliga a especializar. */
+export const trainTotalLimit = (c: Creature): number => trainLimit(c) * 3;
+export const trainedTotal = (c: Creature): number => Object.values(c.training ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+export const canTrainStat = (c: Creature, k: keyof Creature['stats']): boolean =>
+  (c.training?.[k] ?? 0) < trainLimit(c) && trainedTotal(c) < trainTotalLimit(c) && c.stats[k] < MAX_CREATURE_STAT;
 export const learnMoveCost = (c: Creature): Cost => ({ oro: 60 + 40 * (c.moves.length - 1) });
 export const eliteUpgradeCost = (level: number): Cost => ({ oro: 40 * level });
 export const eliteTypeChangeCost = (level: number): Cost => ({ oro: 25 * level });
