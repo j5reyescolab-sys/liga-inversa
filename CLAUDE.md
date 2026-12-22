@@ -18,3 +18,7 @@ Juego de navegador de criaturas originales (Kurimons). Idioma de trabajo: españ
 
 ## Comprobaciones (desde `client/`)
 - `npx tsx tools/verify.ts` (reglas), `tools/balance.ts` y `tools/extremes.ts` (equilibrio).
+
+## Vista previa (pedida el 2026-12-22)
+- Después de cada cambio en el juego, enseñar una vista previa para que se pueda probar, además del enlace publicado.
+- Desde `client/`: `npm run build && node tools/preview.mjs <scratchpad>/vista-previa.html`, y enviarla con SendUserFile (`display: render`). Usa una partida aparte de la real.
